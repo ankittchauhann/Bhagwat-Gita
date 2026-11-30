@@ -7,13 +7,13 @@ import {
 	REPOSITORY_URL,
 	pictureSources,
 } from "@/lib/credits";
-import type { ChapterInfo, Credits } from "@/lib/gitaData";
+import type { ChapterBrief, Credits } from "@/lib/gitaData";
 import { useReadingHistory } from "@/store/readingHistoryStore";
-import { Await, Link, getRouteApi } from "@tanstack/react-router";
+import { Link, getRouteApi } from "@tanstack/react-router";
 import type { CSSProperties } from "react";
 import { Crossfade } from "./Crossfade";
 import { RevealArea, revealDelay } from "./Reveal";
-import { TodaysVerse, TodaysVersePlaceholder } from "./TodaysVerse";
+import { TodaysVerseSection } from "./TodaysVerse";
 
 const route = getRouteApi("/");
 
@@ -198,7 +198,7 @@ function Intro({ credits }: { credits: Credits }) {
 	);
 }
 
-function Contents({ chapters }: { chapters: ChapterInfo[] }) {
+function Contents({ chapters }: { chapters: ChapterBrief[] }) {
 	const total = chapters.reduce((sum, chapter) => sum + chapter.versesCount, 0);
 
 	return (
@@ -394,7 +394,7 @@ function HomeFooter() {
 }
 
 export function HomePage() {
-	const { chapters, credits, todaysVerse } = route.useLoaderData();
+	const { chapters, credits } = route.useLoaderData();
 
 	return (
 		<RevealArea className="flex min-h-dvh flex-col gap-3 bg-ground p-3">
@@ -402,11 +402,7 @@ export function HomePage() {
 				<Hero />
 				<Intro credits={credits} />
 				<Contents chapters={chapters} />
-				<Await promise={todaysVerse} fallback={<TodaysVersePlaceholder />}>
-					{(today) =>
-						today ? <TodaysVerse today={today} /> : <TodaysVersePlaceholder />
-					}
-				</Await>
+				<TodaysVerseSection chapters={chapters} />
 				<MaintainerNote />
 			</main>
 			<HomeFooter />

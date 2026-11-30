@@ -1,5 +1,6 @@
 import { readFileSync } from "node:fs";
-import { type Page, expect, test } from "@playwright/test";
+import type { Page } from "@playwright/test";
+import { expect, test } from "./fixtures";
 
 const SITE_URL = "https://bhagwat-gita-iota.vercel.app";
 
@@ -23,6 +24,7 @@ test("next verse appears with no network request and no loading screen", async (
 }) => {
 	await page.goto("/chapter/2/verse/47");
 	await expect(verseHeading(page, 2, 47)).toBeVisible();
+	await page.waitForLoadState("networkidle");
 
 	const dataRequests: string[] = [];
 	page.on("request", (request) => {
@@ -91,7 +93,10 @@ test("the chosen translator stays across verses and reloads", async ({
 	await page.goto("/chapter/2/verse/47");
 	const main = page.locator("main");
 	await expect(
-		main.getByText("Swami Sivananda", { exact: true }).first(),
+		main
+			.getByText("Swami Sivananda", { exact: true })
+			.filter({ visible: true })
+			.first(),
 	).toBeVisible();
 
 	await page
@@ -101,18 +106,27 @@ test("the chosen translator stays across verses and reloads", async ({
 	await page.keyboard.press("Escape");
 	await expect(page.getByRole("dialog")).toHaveCount(0);
 	await expect(
-		main.getByText("Swami Gambirananda", { exact: true }).first(),
+		main
+			.getByText("Swami Gambirananda", { exact: true })
+			.filter({ visible: true })
+			.first(),
 	).toBeVisible();
 
 	await nextLink(page).click();
 	await expect(page).toHaveURL(/\/verse\/48$/);
 	await expect(
-		main.getByText("Swami Gambirananda", { exact: true }).first(),
+		main
+			.getByText("Swami Gambirananda", { exact: true })
+			.filter({ visible: true })
+			.first(),
 	).toBeVisible();
 
 	await page.reload();
 	await expect(
-		main.getByText("Swami Gambirananda", { exact: true }).first(),
+		main
+			.getByText("Swami Gambirananda", { exact: true })
+			.filter({ visible: true })
+			.first(),
 	).toBeVisible();
 });
 
@@ -128,7 +142,11 @@ test("on a laptop the verse, both translations and the word meanings share the f
 		"कर्तव्य-कर्म करनेमें ही तेरा अधिकार है,",
 		"Word meanings",
 	]) {
-		const box = await page.getByText(text).first().boundingBox();
+		const box = await page
+			.getByText(text)
+			.filter({ visible: true })
+			.first()
+			.boundingBox();
 		expect(box && box.y + 20 < firstScreen, text).toBe(true);
 	}
 	await expect(
@@ -146,7 +164,7 @@ test("a long-metre verse keeps its four quarter-lines on a phone and pairs them 
 	isMobile,
 }) => {
 	await page.goto("/chapter/11/verse/32");
-	await expect(page.locator("p.verse-sanskrit > span")).toHaveCount(
+	await expect(page.locator("p.verse-sanskrit > span:visible")).toHaveCount(
 		isMobile ? 4 : 2,
 	);
 	await expect(page.locator("p.verse-sanskrit")).toContainText("॥ ११.३२ ॥");
@@ -193,7 +211,7 @@ test("open sections and text sizes are remembered across verses and reloads", as
 	await page.getByRole("switch", { name: "Transliteration" }).uncheck();
 	await page.getByRole("button", { name: "Close" }).click();
 
-	await expect(page.locator("main")).toHaveAttribute("data-sanskrit-size", "3");
+	await expect(page.locator("html")).toHaveAttribute("data-sanskrit-size", "3");
 	await expect(page.locator(".transliteration-text")).toHaveCount(0);
 
 	await nextLink(page).click();
@@ -201,7 +219,7 @@ test("open sections and text sizes are remembered across verses and reloads", as
 	await expect(
 		page.getByRole("button", { name: /^Commentary/ }),
 	).toHaveAttribute("aria-expanded", "true");
-	await expect(page.locator("main")).toHaveAttribute("data-sanskrit-size", "3");
+	await expect(page.locator("html")).toHaveAttribute("data-sanskrit-size", "3");
 	await expect(page.locator(".transliteration-text")).toHaveCount(0);
 });
 

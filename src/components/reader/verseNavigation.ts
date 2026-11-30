@@ -1,4 +1,4 @@
-import type { ChapterInfo, Speaker } from "@/lib/gitaData";
+import type { ChapterBrief, Speaker } from "@/lib/gitaData";
 
 export interface VerseTarget {
 	chapter: number;
@@ -6,7 +6,7 @@ export interface VerseTarget {
 }
 
 export function adjacentVerses(
-	chapters: ChapterInfo[],
+	chapters: ChapterBrief[],
 	chapter: number,
 	verse: number,
 ): { previous: VerseTarget | null; next: VerseTarget | null } {

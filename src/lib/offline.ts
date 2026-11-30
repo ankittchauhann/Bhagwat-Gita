@@ -7,7 +7,7 @@ import {
 	dataUrl,
 	savedFileOf,
 } from "./dataPaths";
-import type { ChapterInfo, DownloadSizes } from "./gitaData";
+import type { ChapterBrief, DownloadSizes } from "./gitaData";
 
 export interface SavedState {
 	text: ReadonlySet<number>;
@@ -55,7 +55,7 @@ export function textItems(chapterNumbers: number[]): DownloadItem[] {
 	}));
 }
 
-export function commentaryItems(chapter: ChapterInfo): DownloadItem[] {
+export function commentaryItems(chapter: ChapterBrief): DownloadItem[] {
 	return Array.from({ length: chapter.versesCount }, (_, index) => ({
 		cacheName: COMMENTARY_CACHE,
 		path: commentaryPath(chapter.number, index + 1),
@@ -141,7 +141,7 @@ export function textBytesLeft(sizes: DownloadSizes, saved: SavedState) {
 
 export function commentaryBytesLeft(
 	sizes: DownloadSizes,
-	chapters: ChapterInfo[],
+	chapters: ChapterBrief[],
 	saved: SavedState,
 ) {
 	return chapters.reduce((sum, chapter) => {

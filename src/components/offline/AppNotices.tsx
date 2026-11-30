@@ -1,9 +1,7 @@
-import { useRegisterSW } from "virtual:pwa-register/react";
+import { useServiceWorker } from "@/lib/useServiceWorker";
 import { cn } from "@/lib/utils";
 import { useNotices } from "@/store/noticeStore";
 import { type ReactNode, useEffect, useState } from "react";
-
-const HOUR = 60 * 60 * 1000;
 
 type Connection = "offline" | "online" | null;
 
@@ -30,17 +28,7 @@ export function AppNotices() {
 		needRefresh: [needRefresh, setNeedRefresh],
 		offlineReady: [offlineReady, setOfflineReady],
 		updateServiceWorker,
-	} = useRegisterSW({
-		onRegisteredSW(_url, registration) {
-			if (registration) {
-				setInterval(() => {
-					if (navigator.onLine) {
-						registration.update().catch(() => {});
-					}
-				}, HOUR);
-			}
-		},
-	});
+	} = useServiceWorker();
 	const [connection, setConnection] = useState<Connection>(null);
 	const { notice, dismiss } = useNotices();
 
@@ -102,7 +90,7 @@ export function AppNotices() {
 							</button>
 							<button
 								type="button"
-								onClick={() => updateServiceWorker(true)}
+								onClick={updateServiceWorker}
 								className={cn(
 									actionClass,
 									"bg-ground text-ink hover:opacity-90",

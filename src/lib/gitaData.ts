@@ -36,6 +36,17 @@ export interface ChapterInfo {
 	versesCount: number;
 }
 
+// Kept small: it is embedded in every pre-rendered page.
+export type ChapterBrief = Omit<ChapterInfo, "summary" | "summaryHindi">;
+
+export function briefOf({
+	summary: _summary,
+	summaryHindi: _summaryHindi,
+	...brief
+}: ChapterInfo): ChapterBrief {
+	return brief;
+}
+
 export interface ChaptersIndex {
 	source: { repository: string; commit: string };
 	chapters: ChapterInfo[];
@@ -140,13 +151,24 @@ async function keep(path: string, response: Response) {
 	}
 }
 
+// No server while pre-rendering, so read the files from disk.
+async function request(path: string) {
+	if (import.meta.env.SSR) {
+		const { readFile } = await import("node:fs/promises");
+		return new Response(
+			await readFile(`${process.cwd()}/public${dataUrl(path)}`, "utf8"),
+		);
+	}
+	return fetch(dataUrl(path));
+}
+
 function loadJson<T>(path: string): Promise<T> {
 	const cached = cache.get(path);
 	if (cached) {
 		return cached as Promise<T>;
 	}
 
-	const request = fetch(dataUrl(path))
+	const loading = request(path)
 		.catch(() => {
 			throw new DataLoadError(path, null);
 		})
@@ -165,8 +187,8 @@ function loadJson<T>(path: string): Promise<T> {
 			throw error;
 		});
 
-	cache.set(path, request);
-	return request;
+	cache.set(path, loading);
+	return loading;
 }
 
 export function loadChapters() {

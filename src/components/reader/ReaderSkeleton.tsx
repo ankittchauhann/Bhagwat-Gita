@@ -1,3 +1,5 @@
+import { PageLoading } from "@/components/RouteStatus";
+import { useHydrated } from "@/lib/useHydrated";
 import { WIDE_SCREEN, useMediaQuery } from "@/lib/useMediaQuery";
 
 function Bar({ className }: { className: string }) {
@@ -7,6 +9,9 @@ function Bar({ className }: { className: string }) {
 // Drawn at the reader's real size so nothing shifts when the chapter arrives.
 export function ReaderSkeleton() {
 	const wide = useMediaQuery(WIDE_SCREEN);
+	if (!useHydrated()) {
+		return <PageLoading label="Loading…" />;
+	}
 
 	return (
 		<div className="min-h-dvh bg-ground" aria-busy="true">

@@ -5,12 +5,12 @@ import { SPEAKER_NAMES } from "@/components/reader/verseNavigation";
 import { buttonClass } from "@/components/ui/button";
 import { SegmentedControl } from "@/components/ui/choice";
 import { groupOf, groupRange } from "@/lib/chapterGroups";
-import { SPEAKERS } from "@/lib/gitaData";
+import { loadChapter } from "@/lib/gitaData";
 import { continueVerse, readCount } from "@/lib/progress";
-import { WIDE_SCREEN, useMediaQuery } from "@/lib/useMediaQuery";
+import { cn } from "@/lib/utils";
 import { useReadingHistory } from "@/store/readingHistoryStore";
-import { Link, getRouteApi } from "@tanstack/react-router";
-import { useState } from "react";
+import { Link, getRouteApi, useNavigate } from "@tanstack/react-router";
+import { useEffect, useState } from "react";
 
 const route = getRouteApi("/chapter/$chapterId/");
 
@@ -24,9 +24,28 @@ function paragraphs(text: string) {
 }
 
 export function ChapterOverview() {
-	const { chapterFile, chapters } = route.useLoaderData();
-	const { chapter, verses } = chapterFile;
-	const wide = useMediaQuery(WIDE_SCREEN);
+	const { chapter, speakers, chapters } = route.useLoaderData();
+	const { verse: oldLinkVerse } = route.useSearch();
+	const navigate = useNavigate();
+
+	// Pre-rendered pages lack the chapter file; fetch it so it is kept offline.
+	useEffect(() => {
+		loadChapter(chapter.number).catch(() => {});
+	}, [chapter.number]);
+
+	// No server redirect for pre-rendered pages, so old ?verse= links redirect here.
+	useEffect(() => {
+		if (oldLinkVerse) {
+			navigate({
+				to: "/chapter/$chapterId/verse/$verseNumber",
+				params: {
+					chapterId: String(chapter.number),
+					verseNumber: String(oldLinkVerse),
+				},
+				replace: true,
+			});
+		}
+	}, [oldLinkVerse, chapter, navigate]);
 	const versesRead = useReadingHistory((state) => state.stats.versesRead);
 	const lastPosition = useReadingHistory((state) => state.lastPosition);
 	const [language, setLanguage] = useState<SummaryLanguage>("english");
@@ -44,16 +63,11 @@ export function ChapterOverview() {
 		lastPosition?.chapterId === chapter.number
 			? lastPosition.verseNumber
 			: null;
-	const speakers = SPEAKERS.map((speaker) => ({
-		speaker,
-		count: verses.filter((verse) => verse.speaker === speaker).length,
-	})).filter(({ count }) => count > 0);
 	const summary = paragraphs(
 		language === "hindi" ? chapter.summaryHindi : chapter.summary,
 	);
 	const previous = chapters[chapter.number - 2];
 	const following = chapters[chapter.number];
-	const showAll = wide || expanded;
 
 	return (
 		<div className="min-h-dvh bg-ground">
@@ -163,27 +177,24 @@ export function ChapterOverview() {
 							lang={language === "hindi" ? "hi" : "en"}
 							className="reading-text study-text mt-4"
 						>
-							{showAll ? (
-								<div className="space-y-2.5">
-									{summary.map((paragraph) => (
-										<p key={paragraph}>{paragraph}</p>
-									))}
-								</div>
-							) : (
-								<p className="line-clamp-5">{summary.join(" ")}</p>
+							{!expanded && (
+								<p className="line-clamp-5 lg:hidden">{summary.join(" ")}</p>
 							)}
+							<div className={cn("space-y-2.5", !expanded && "max-lg:hidden")}>
+								{summary.map((paragraph) => (
+									<p key={paragraph}>{paragraph}</p>
+								))}
+							</div>
 						</div>
-						{!wide && (
-							<button
-								type="button"
-								aria-expanded={expanded}
-								aria-controls="chapter-summary"
-								onClick={() => setExpanded(!expanded)}
-								className="-ml-3 mt-2 min-h-11 rounded-[6px] px-3 text-[15px] font-semibold underline decoration-control underline-offset-4 hover:bg-surface"
-							>
-								{expanded ? "Show less" : "Read the whole summary"}
-							</button>
-						)}
+						<button
+							type="button"
+							aria-expanded={expanded}
+							aria-controls="chapter-summary"
+							onClick={() => setExpanded(!expanded)}
+							className="-ml-3 mt-2 min-h-11 rounded-[6px] px-3 text-[15px] font-semibold underline decoration-control underline-offset-4 hover:bg-surface lg:hidden"
+						>
+							{expanded ? "Show less" : "Read the whole summary"}
+						</button>
 					</section>
 
 					<ChapterDownload chapter={chapter} className="lg:col-start-1" />

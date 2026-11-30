@@ -1,7 +1,7 @@
 import { AppHeader } from "@/components/AppHeader";
 import { SPEAKER_NAMES } from "@/components/reader/verseNavigation";
 import { Button } from "@/components/ui/button";
-import type { ChapterInfo } from "@/lib/gitaData";
+import type { ChapterBrief } from "@/lib/gitaData";
 import {
 	type Reference,
 	type Segment,
@@ -39,7 +39,7 @@ function Marked({ segments }: { segments: Segment[] }) {
 	);
 }
 
-function matchingChapters(chapters: ChapterInfo[], query: string) {
+function matchingChapters(chapters: ChapterBrief[], query: string) {
 	const text = query.trim().toLowerCase();
 	if (text.length < 3) {
 		return [];
@@ -72,7 +72,7 @@ function ReferenceCard({
 	chapters,
 }: {
 	reference: Reference;
-	chapters: ChapterInfo[];
+	chapters: ChapterBrief[];
 }) {
 	const chapter = chapters[reference.chapter - 1];
 	const className =
@@ -111,7 +111,7 @@ function ReferenceCard({
 	);
 }
 
-function ChapterLink({ chapter }: { chapter: ChapterInfo }) {
+function ChapterLink({ chapter }: { chapter: ChapterBrief }) {
 	return (
 		<Link
 			to="/chapter/$chapterId"
@@ -165,7 +165,7 @@ function Tips() {
 	);
 }
 
-function BrowseChapters({ chapters }: { chapters: ChapterInfo[] }) {
+function BrowseChapters({ chapters }: { chapters: ChapterBrief[] }) {
 	return (
 		<nav aria-labelledby="browse-chapters">
 			<h2 id="browse-chapters" className="text-[16px] font-bold">

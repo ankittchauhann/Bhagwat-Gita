@@ -1,9 +1,11 @@
 import {
+	briefOf,
 	loadChapter,
 	loadChapters,
 	parseChapterNumber,
 	parseVerseNumber,
 } from "@/lib/gitaData";
+import { NOT_FOUND_HEAD, chapterShareImage, pageHead } from "@/lib/head";
 import { SITE_TITLE } from "@/lib/site";
 import { createFileRoute, notFound } from "@tanstack/react-router";
 import { NotFoundPage, RouteError } from "../components/RouteStatus";
@@ -29,25 +31,28 @@ export const Route = createFileRoute("/chapter/$chapterId/verse/$verseNumber")({
 			throw notFound();
 		}
 
-		return { chapterFile, verseNumber, chapters };
+		const { chapter, translators, commentators, verses } = chapterFile;
+		return {
+			chapter,
+			verse: verses[verseNumber - 1],
+			verseNumber,
+			translators,
+			commentators,
+			chapters: chapters.map(briefOf),
+		};
 	},
 	head: ({ loaderData }) => {
 		if (!loaderData) {
-			return {};
+			return NOT_FOUND_HEAD;
 		}
-		const { chapter } = loaderData.chapterFile;
-		const reference = `${chapter.number}.${loaderData.verseNumber}`;
-		return {
-			meta: [
-				{
-					title: `Bhagavad Gita ${reference} · ${chapter.nameTranslation} · ${SITE_TITLE}`,
-				},
-				{
-					name: "description",
-					content: `Bhagavad Gita chapter ${chapter.number}, verse ${loaderData.verseNumber} (${chapter.nameMeaning}) in Sanskrit, with transliteration, word meanings, translations and commentaries.`,
-				},
-			],
-		};
+		const { chapter, verseNumber } = loaderData;
+		const reference = `${chapter.number}.${verseNumber}`;
+		return pageHead({
+			title: `Bhagavad Gita ${reference} · ${chapter.nameTranslation} · ${SITE_TITLE}`,
+			description: `Bhagavad Gita chapter ${chapter.number}, verse ${verseNumber} (${chapter.nameMeaning}) in Sanskrit, with transliteration, word meanings, translations and commentaries.`,
+			path: `/chapter/${chapter.number}/verse/${verseNumber}`,
+			image: chapterShareImage(chapter.number),
+		});
 	},
 	pendingComponent: ReaderSkeleton,
 	errorComponent: RouteError,

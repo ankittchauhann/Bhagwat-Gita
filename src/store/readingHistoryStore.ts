@@ -111,7 +111,6 @@ const deserializeStats = (data: SerializedStats): ReadingStats => ({
 	today: data.today ?? { day: "", verses: [] },
 });
 
-// Read synchronously at creation so a direct visit to a verse never overwrites saved history with an empty state.
 const readStoredState = () => ({
 	lastPosition: loadFromStorage<ReadingPosition | null>(
 		STORAGE_KEYS.LAST_POSITION,
@@ -124,8 +123,15 @@ const readStoredState = () => ({
 	),
 });
 
+const emptyState = () => ({
+	lastPosition: null,
+	history: [],
+	bookmarks: [],
+	stats: deserializeStats({}),
+});
+
 export const useReadingHistory = create<ReadingHistoryState>((set, get) => ({
-	...readStoredState(),
+	...emptyState(),
 
 	setLastPosition: (position) => {
 		set({ lastPosition: position });
@@ -234,3 +240,8 @@ export const useReadingHistory = create<ReadingHistoryState>((set, get) => ({
 		set(readStoredState());
 	},
 }));
+
+// Starts empty to match the pre-rendered HTML, then loads before any effect writes.
+if (typeof window !== "undefined") {
+	useReadingHistory.setState(readStoredState());
+}

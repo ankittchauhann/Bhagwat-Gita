@@ -1,6 +1,6 @@
 import { KEPT_EVENT, dataUrl, savedFileOf } from "@/lib/dataPaths";
 import {
-	type ChapterInfo,
+	type ChapterBrief,
 	type DownloadSizes,
 	loadDownloadSizes,
 } from "@/lib/gitaData";
@@ -39,9 +39,9 @@ interface OfflineState extends SavedState {
 	persisted: boolean;
 	job: DownloadJob | null;
 	refresh: () => Promise<void>;
-	downloadChapter: (chapter: ChapterInfo) => Promise<void>;
-	downloadAllText: (chapters: ChapterInfo[]) => Promise<void>;
-	downloadAllCommentary: (chapters: ChapterInfo[]) => Promise<void>;
+	downloadChapter: (chapter: ChapterBrief) => Promise<void>;
+	downloadAllText: (chapters: ChapterBrief[]) => Promise<void>;
+	downloadAllCommentary: (chapters: ChapterBrief[]) => Promise<void>;
 	stop: () => void;
 	removeAll: () => Promise<void>;
 }
@@ -84,7 +84,7 @@ export const useOfflineStore = create<OfflineState>()((set, get) => {
 	};
 
 	return {
-		supported: offlineSupported(),
+		supported: false,
 		loaded: false,
 		text: new Set(),
 		commentary: new Map(),
@@ -138,6 +138,11 @@ export const useOfflineStore = create<OfflineState>()((set, get) => {
 	};
 });
 
+// Unsupported at first, as on the server, so hydration matches.
+if (typeof window !== "undefined") {
+	useOfflineStore.setState({ supported: offlineSupported() });
+}
+
 let started: Promise<void> | null = null;
 
 function noteKept(path: string) {
@@ -158,7 +163,7 @@ function noteKept(path: string) {
 	}
 }
 
-// Started once from main.tsx so the saved state is known before the first page that shows it.
+// Started from __root.tsx, before any page reads the saved state.
 export function startOfflineLibrary() {
 	if (!started) {
 		if (!offlineSupported()) {

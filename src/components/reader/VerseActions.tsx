@@ -6,10 +6,15 @@ import { cn } from "@/lib/utils";
 import { useNotices } from "@/store/noticeStore";
 import { useReadingHistory } from "@/store/readingHistoryStore";
 import { Bookmark, BookmarkCheck, Copy, Share } from "lucide-react";
+import { useSyncExternalStore } from "react";
 
-function canShare() {
-	return (
-		typeof navigator !== "undefined" && typeof navigator.share === "function"
+const noChange = () => () => {};
+
+function useCanShare() {
+	return useSyncExternalStore(
+		noChange,
+		() => typeof navigator.share === "function",
+		() => false,
 	);
 }
 
@@ -27,6 +32,7 @@ export function VerseActions({
 	onEditNote: () => void;
 }) {
 	const { bookmark, toggle } = useVerseBookmark(chapter, verse, translator);
+	const canShare = useCanShare();
 	const notify = useNotices((state) => state.notify);
 	const reference = `${chapter.number}.${verse.number}`;
 	const citation = () =>
@@ -84,7 +90,7 @@ export function VerseActions({
 					{bookmark.note ? "Edit note" : "Add a note"}
 				</button>
 			)}
-			{canShare() && (
+			{canShare && (
 				<button type="button" onClick={share} className={buttonClass}>
 					<Share aria-hidden="true" />
 					Share
@@ -101,12 +107,10 @@ export function VerseActions({
 export function VerseNote({
 	chapter,
 	verse,
-	wide,
 	onEditNote,
 }: {
 	chapter: ChapterInfo;
 	verse: Verse;
-	wide: boolean;
 	onEditNote: () => void;
 }) {
 	const id = verseKey(chapter.number, verse.number);
@@ -117,11 +121,11 @@ export function VerseNote({
 		return null;
 	}
 	if (!bookmark.note) {
-		return wide ? null : (
+		return (
 			<button
 				type="button"
 				onClick={onEditNote}
-				className="-ml-1 mt-2 min-h-11 rounded-[6px] px-1 text-[15px] font-semibold underline decoration-control underline-offset-4 hover:bg-surface"
+				className="-ml-1 mt-2 min-h-11 rounded-[6px] px-1 text-[15px] font-semibold underline decoration-control underline-offset-4 hover:bg-surface lg:hidden"
 			>
 				Add a note to {chapter.number}.{verse.number}
 			</button>

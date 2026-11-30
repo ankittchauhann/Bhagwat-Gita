@@ -999,19 +999,88 @@ The audio work is blocked on D-2; offline text is not.
 
 ### Phase 6: Prerender, SEO, launch (M)
 
-- [ ] Decide D-4 and implement it.
-- [ ] Generate OG images per chapter.
-- [ ] Set up analytics and monitoring (D-5).
-- [ ] Add Lighthouse CI budgets.
-- [ ] Rewrite the README.
-- [ ] Work through the §13 launch checklist.
+**Status: done** on branch `feature/prerender-and-launch`, except what needs the owner or the live site: the analytics decision (D-5), a link preview seen in WhatsApp or X, and the rest of the §13 checklist.
+
+- [x] Decide D-4 and implement it: **TanStack Start** (Option A, §8.8), as static pre-rendering with no server.
+  - **Upgrades it required:**
+    - `@tanstack/react-start` 1.169.5, with the router moved from 1.130 to 1.170.46.
+    - Vite 6 → 8.3.8, `@vitejs/plugin-react` 6.3.0, Vitest 4.1.12.
+    - `index.html` and `src/main.tsx` are gone. The document, head tags and the before-paint script now live in `src/routes/__root.tsx`, and the router in `src/router.tsx`.
+  - **722 pages are pre-rendered:** home, the chapter list, About, 18 chapters and 701 verses. They are listed from `chapters.json` rather than crawled, and the build fails if any page fails.
+  - **The loaders run at build time** and read the data files from disk. A verse page carries only its own verse, about 11 kB of data. After it hydrates, the reader loads the chapter and the chapter list, so Next is still instant. The chapter page loads its file too, so a chapter opened from a pre-rendered page is saved for offline reading as before.
+  - **Search, Saved, offline navigation and unknown addresses** get a 4.4 kB shell page (`_shell.html`). It has a neutral head and no canonical link.
+  - **The service worker** is now generated with `workbox-build` after pre-rendering (`scripts/build-sw.ts`), because its offline fallback is the shell, which only exists after pre-rendering. `vite-plugin-pwa` is removed, and `workbox-window` registers the worker.
+    - Caching is unchanged.
+    - A first visit gets the pre-rendered page; once the worker is installed, pages open from the shell, online or offline.
+  - **Hydration without a flash.**
+    - Stores start from their defaults on the server and in the first render, then load what the browser has saved.
+    - Values only the browser knows (install state, share support, offline support, the media query that picks the wide study layout) are read after hydration.
+    - The verse leaf's phone and laptop layouts are both in the HTML and chosen by CSS, so the first paint is already right at every width.
+  - **Old `?verse=` links** redirect in the browser, since there is no server to do it.
+  - `vercel.json` sets the build command, the output folder `dist/client`, clean URLs, and a rewrite of other paths, except `/data/`, `/images/`, `/assets/` and `/og/`, to the shell.
+- [x] Generate OG images per chapter.
+  - 19 cards at 1200 × 630, 1.0 MB in all, drawn by `scripts/og-images.ts` (`bun run og`) with the site's own fonts and stripes: one per chapter (Sanskrit name, English name, meaning, verse count and group) and one for the site.
+  - Chapter and verse pages use their chapter's card. The other pages use the site card.
+  - Each card declares its width and height, so previews render on the first share.
+- [ ] Set up analytics and monitoring (D-5). **Left out:** About promises no tracking, so this waits on the owner's decision. `reportWebVitals` is in place but sends nothing.
+- [x] Add budgets to CI.
+  - These are size budgets rather than Lighthouse scores. Lighthouse varies by several points between runs, even on one machine, so a score threshold would fail at random on shared CI runners.
+  - `bun run budgets` (`scripts/check-budgets.ts`) measures, gzipped, the scripts, styles and HTML of four pre-rendered pages, and fails CI when a page grows past its budget.
+- [x] Rewrite the README, and update `DEPLOYMENT.md` for the new build output, the shell, and checking a preview before merging.
+- [ ] Work through the §13 launch checklist. Items for the owner remain: D-2, Search Console, devices.
 
 **Done when:**
 
-- `curl` of `/chapter/2/verse/47` returns HTML containing the verse title and OG tags without running JavaScript.
-- The sitemap lists 722 valid URLs.
-- Lighthouse SEO is 100.
-- A WhatsApp or X preview shows the verse title.
+- `curl` of `/chapter/2/verse/47` returns HTML containing the verse title and OG tags without running JavaScript. **Met** on the production build served locally. A test checks the title, `og:title` and `og:image`, and that the HTML holds the Sanskrit, the IAST and the translation. Check again on the Vercel preview (`DEPLOYMENT.md`).
+- The sitemap lists 722 valid URLs. **Met:** a test requests every URL in the sitemap. Each returns 200 with its own canonical link, and the 722 titles are all different.
+- Lighthouse SEO is 100. **Met** on the home page, the chapter list, chapter 2, verse 2.47 and About, on phone and desktop.
+- A WhatsApp or X preview shows the verse title. **Not yet verifiable:** the tags and cards point at the production domain, so this is checked after the merge.
+
+**Found and fixed during testing:**
+
+- **Hydration mismatches** (React error #418): the offline store's "supported" flag and the loading components rendered differently on the server and in the browser. Both now render the server's version first.
+- **Two `theme-color` tags:** the before-paint script now creates the only one.
+- **Next made a request on a pre-rendered verse,** because the chapter list had never loaded in the browser. The reader now warms it after hydration.
+- **A chapter opened from a pre-rendered page wasn't saved for offline reading,** because its file was never fetched. The chapter page now loads it after hydration.
+- **Tests acted before hydration.** Each page hydrates in its own Suspense boundary, a few milliseconds after the root. A swipe dispatched in that gap found no listener, so the swipe and reading-history tests failed now and then under load. `e2e/fixtures.ts` now waits, after every `goto` and `reload`, until the root has marked the page hydrated and the page's own `<main>` has hydrated. Readers are not affected: React replays taps made during that gap.
+- **Bun dropped a nested package** on an incremental install, Workbox's `lru-cache` this time; it is the same bug the clean install on Vercel avoids. CI and Vercel already install clean.
+
+**Known and accepted:** an unknown address is answered by the shell, which was rendered for `/search`. React logs one recoverable hydration warning there, then shows "Page not found" with a `noindex` title.
+
+**Results:**
+
+- **Tests:**
+  - Vitest: 102.
+  - Playwright: 149 passed, 9 skipped by design; run three times over, 447 passed.
+  - A new `e2e/prerender.spec.ts` covers every sitemap URL, the verse HTML without JavaScript, the 19 cards, hydration without errors on seven pages (pre-rendered and shell), and the not-found shell.
+- **Lighthouse, mobile Performance.** The live build (from `main`) and this branch were measured with the same local server, with gzip, and averaged over two runs:
+
+  | Page | `main` | This branch | First paint | Largest paint | Blocking time |
+  | --- | --- | --- | --- | --- | --- |
+  | Home | 71 | **81** | 3.7 → 2.0 s | 5.3 → 4.8 s | 147 → 3 ms |
+  | Chapter list | 81 | **91** | 3.2 → 1.7 s | 3.9 → 3.5 s | 67 → 0 ms |
+  | Chapter 2 | 82 | **91** | 3.1 → 1.5 s | 3.9 → 3.5 s | 42 → 2 ms |
+  | Verse 2.47 | 74 | **84** | 3.9 → 2.0 s | 4.7 → 4.2 s | 29 → 1 ms |
+
+  - Desktop: home 97 and verse 97.
+  - Accessibility, Best Practices and SEO are 100 everywhere measured.
+  - The ≥ 90 target is met for the chapter list and chapter pages, but not yet for home (81) or the reader (84).
+  - What remains is fonts: 353 kB, with Tiro Devanagari Sanskrit alone 180 kB. Dropping Tiro's preload was tried and made first paint about 1 s slower, so it stays.
+  - Subsetting Tiro to the glyphs the 701 verses use, an option from the Phase 2 measurements, is the next step.
+- **First load, gzip:**
+
+  | Page | Scripts | Styles | HTML |
+  | --- | --- | --- | --- |
+  | Home | 125.1 kB | 11.0 kB | 7.7 kB |
+  | Chapter list | 121.7 kB | 11.0 kB | 5.8 kB |
+  | Chapter 2 | 122.1 kB | 11.0 kB | 7.0 kB |
+  | Verse 18.66 | 130.7 kB | 11.0 kB | 9.6 kB |
+
+  - The budgets are 135, 15 and 12 kB.
+  - Scripts grew from about 105 kB because Start's client runtime hydrates the page and reads the data embedded in it. The first paint no longer waits for any of it.
+- **Inspector** at 1440, 1024, 768 and 390:
+  - The reader and chapter 2: 0 FAIL; the only warning is the three typefaces.
+  - Home: 0 FAIL and 4 WARN: typefaces; no video; today's verse (11.45, a long-metre verse) running to four lines at 1024; and margins of 52 and 72 px at 1024. The margins come from the Phase 3 layout of today's verse and are unchanged here.
 
 ---
 
@@ -1060,8 +1129,8 @@ The audio work is blocked on D-2; offline text is not.
 | D-1 | Default translators | English: Swami Sivananda (his is also the only English commentary). Hindi: Swami Ramsukhdas |
 | D-2 | Audio rights | Ask the dataset maintainers through bhagavadgita.com/contact. Ship without audio until they confirm |
 | D-3 | Group chapters into the traditional three sets of six | **Decided in Phase 3:** yes, Karma 1–6, Bhakti 7–12, Jñāna 13–18, on the home contents sheet and the chapter list |
-| D-4 | Prerender approach | TanStack Start prerender (Option A, §8.8) |
-| D-5 | Analytics and monitoring | A privacy-friendly analytics service; error monitoring optional |
+| D-4 | Prerender approach | **Decided in Phase 6:** TanStack Start, static pre-rendering of 722 pages plus a shell (Option A, §8.8) |
+| D-5 | Analytics and monitoring | A privacy-friendly analytics service; error monitoring optional. **Open:** left out in Phase 6, since About promises no tracking |
 | D-6 | Production domain | Needed for canonical URLs, absolute OG images and the sitemap |
 | D-7 | Hindi interface | Decide after a month of usage data |
 

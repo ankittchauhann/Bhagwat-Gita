@@ -1,6 +1,11 @@
 {
   "installCommand": "rm -rf node_modules && bun install --frozen-lockfile",
-  "rewrites": [{ "source": "/((?!data/).*)", "destination": "/index.html" }],
+  "buildCommand": "bun run build",
+  "outputDirectory": "dist/client",
+  "cleanUrls": true,
+  "rewrites": [
+    { "source": "/((?!data/|images/|assets/|og/).*)", "destination": "/_shell" }
+  ],
   "headers": [
     {
       "source": "/data/(.*)",
