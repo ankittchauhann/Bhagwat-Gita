@@ -8,8 +8,8 @@ const sw = vi.hoisted(() => ({
 	updateServiceWorker: vi.fn(async () => {}),
 }));
 
-vi.mock("virtual:pwa-register/react", () => ({
-	useRegisterSW: () => ({
+vi.mock("@/lib/useServiceWorker", () => ({
+	useServiceWorker: () => ({
 		needRefresh: [sw.needRefresh, sw.setNeedRefresh],
 		offlineReady: [false, vi.fn()],
 		updateServiceWorker: sw.updateServiceWorker,
@@ -38,7 +38,7 @@ describe("AppNotices", () => {
 			screen.getByText("A new version of the reader is ready."),
 		).toBeTruthy();
 		fireEvent.click(screen.getByRole("button", { name: "Reload" }));
-		expect(sw.updateServiceWorker).toHaveBeenCalledWith(true);
+		expect(sw.updateServiceWorker).toHaveBeenCalled();
 		fireEvent.click(screen.getByRole("button", { name: "Later" }));
 		expect(sw.setNeedRefresh).toHaveBeenCalledWith(false);
 	});

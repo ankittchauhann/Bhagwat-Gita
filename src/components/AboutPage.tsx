@@ -11,7 +11,7 @@ import {
 	pictureThumbnail,
 } from "@/lib/credits";
 import type { Author, Language } from "@/lib/gitaData";
-import { install, isInstalled, useInstallPrompt } from "@/lib/install";
+import { install, useInstallPrompt, useInstalled } from "@/lib/install";
 import { formatBytes } from "@/lib/offline";
 import { useOfflineLibrary } from "@/store/offlineStore";
 import { Link, getRouteApi } from "@tanstack/react-router";
@@ -98,7 +98,7 @@ const INSTALL_STEPS = [
 function InstallSection() {
 	const installPrompt = useInstallPrompt();
 	const library = useOfflineLibrary();
-	const installed = isInstalled();
+	const installed = useInstalled();
 
 	return (
 		<Section

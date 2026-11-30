@@ -5,7 +5,7 @@ import {
 	buttonClass,
 	iconButtonClass,
 } from "@/components/ui/button";
-import { loadChapter } from "@/lib/gitaData";
+import { loadChapter, loadChapters } from "@/lib/gitaData";
 import { verseKey } from "@/lib/progress";
 import { WIDE_SCREEN, useMediaQuery } from "@/lib/useMediaQuery";
 import { cn } from "@/lib/utils";
@@ -61,9 +61,10 @@ function isTypingTarget(target: EventTarget | null) {
 export function ReaderPage() {
 	const navigate = useNavigate();
 	const router = useRouter();
-	const { chapterFile, verseNumber, chapters } = route.useLoaderData();
-	const { chapter, verses, translators, commentators } = chapterFile;
-	const verse = verses[verseNumber - 1];
+	const { chapter, verse, verseNumber, translators, commentators, chapters } =
+		route.useLoaderData();
+	// Chosen after hydration; rendering both would duplicate the commentary.
+	const wideStudy = useMediaQuery(WIDE_SCREEN);
 	const current = { chapter: chapter.number, verse: verseNumber };
 	const { previous, next } = adjacentVerses(
 		chapters,
@@ -75,12 +76,9 @@ export function ReaderPage() {
 		useShallow((state) => ({
 			englishTranslatorId: state.englishTranslatorId,
 			hindiTranslatorId: state.hindiTranslatorId,
-			sanskritSize: state.sanskritSize,
-			translationSize: state.translationSize,
 			showHindi: state.showHindi,
 		})),
 	);
-	const wide = useMediaQuery(WIDE_SCREEN);
 	const { setLastPosition, addToHistory, markVerseAsRead } =
 		useReadingHistory();
 	const [sheet, setSheet] = useState<OpenSheet>(null);
@@ -155,6 +153,11 @@ export function ReaderPage() {
 		}
 	}, [chapters, chapter.number, verseNumber]);
 
+	// Pre-rendered verses ship alone; warm the chapter so Next needs no request.
+	useEffect(() => {
+		Promise.all([loadChapter(chapter.number), loadChapters()]).catch(() => {});
+	}, [chapter.number]);
+
 	useSwipe(mainRef, {
 		onSwipeLeft: () => goTo(next),
 		onSwipeRight: () => goTo(previous),
@@ -220,14 +223,7 @@ export function ReaderPage() {
 					!scrolled && "border-transparent",
 				)}
 			>
-				<div
-					className={cn(
-						"relative mx-auto flex items-center gap-1",
-						wide
-							? "h-14 max-w-[1208px] px-4"
-							: "h-12 max-w-[720px] px-2 md:px-4",
-					)}
-				>
+				<div className="relative mx-auto flex h-12 max-w-[720px] items-center gap-1 px-2 md:px-4 lg:h-14 lg:max-w-[1208px] lg:px-4">
 					<a
 						href="#verse"
 						className="sr-only focus:not-sr-only focus:absolute focus:top-1 focus:left-2 focus:z-30 focus:rounded-[6px] focus:bg-ink focus:px-4 focus:py-2.5 focus:font-semibold focus:text-ground"
@@ -247,40 +243,36 @@ export function ReaderPage() {
 						<span className="text-muted">
 							{" "}
 							· {chapter.nameTranslation}
-							{wide && ` · ${chapter.nameMeaning}`}
+							<span className="max-lg:hidden"> · {chapter.nameMeaning}</span>
 						</span>
 					</p>
-					{wide ? (
-						<Link to="/search" className={buttonClass("quiet")}>
-							<Search aria-hidden="true" />
-							Search
-						</Link>
-					) : (
-						<Link
-							to="/search"
-							aria-label="Search"
-							className={iconButtonClass()}
-						>
-							<Search aria-hidden="true" />
-						</Link>
-					)}
-					{wide ? (
-						<Button
-							onClick={() => setSheet({ kind: "settings", section: null })}
-						>
-							<ALargeSmall aria-hidden="true" />
-							Reading settings
-						</Button>
-					) : (
-						<IconButton
-							label="Reading settings"
-							onClick={() => setSheet({ kind: "settings", section: null })}
-						>
-							<ALargeSmall aria-hidden="true" />
-						</IconButton>
-					)}
+					<Link to="/search" className={buttonClass("quiet", "max-lg:hidden")}>
+						<Search aria-hidden="true" />
+						Search
+					</Link>
+					<Link
+						to="/search"
+						aria-label="Search"
+						className={iconButtonClass("lg:hidden")}
+					>
+						<Search aria-hidden="true" />
+					</Link>
+					<Button
+						className="max-lg:hidden"
+						onClick={() => setSheet({ kind: "settings", section: null })}
+					>
+						<ALargeSmall aria-hidden="true" />
+						Reading settings
+					</Button>
+					<IconButton
+						label="Reading settings"
+						className="lg:hidden"
+						onClick={() => setSheet({ kind: "settings", section: null })}
+					>
+						<ALargeSmall aria-hidden="true" />
+					</IconButton>
 				</div>
-				{wide && (
+				<div className="max-lg:hidden">
 					<ChapterRuler
 						chapterNumber={chapter.number}
 						versesCount={chapter.versesCount}
@@ -289,35 +281,19 @@ export function ReaderPage() {
 						next={next}
 						blocked={isNavigating}
 					/>
-				)}
+				</div>
 			</header>
 
 			<main
 				id="verse"
 				ref={mainRef}
 				tabIndex={-1}
-				data-sanskrit-size={preferences.sanskritSize}
-				data-translation-size={preferences.translationSize}
-				className={cn(
-					"mx-auto w-full",
-					wide
-						? "max-w-[1208px] px-6 pt-4 pb-20"
-						: "max-w-[720px] px-4 pt-3 pb-[calc(var(--bottom-bar)+2.5rem)] md:px-6",
-				)}
+				data-reader
+				className="mx-auto w-full max-w-[720px] px-4 pt-3 pb-[calc(var(--bottom-bar)+2.5rem)] md:px-6 lg:max-w-[1208px] lg:px-6 lg:pt-4 lg:pb-20"
 			>
-				<div
-					className={cn(
-						"flex justify-between gap-4",
-						wide ? "items-center" : "items-start",
-					)}
-				>
-					<div className={cn("min-w-0", wide && "flex items-baseline gap-4")}>
-						<h1
-							className={cn(
-								"leading-7 font-bold tabular-nums",
-								wide ? "text-[24px]" : "text-[20px]",
-							)}
-						>
+				<div className="flex items-start justify-between gap-4 lg:items-center">
+					<div className="min-w-0 lg:flex lg:items-baseline lg:gap-4">
+						<h1 className="text-[20px] leading-7 font-bold tabular-nums lg:text-[24px]">
 							<span aria-hidden="true">{reference(current)}</span>
 							<span className="sr-only">
 								Chapter {chapter.number}, verse {verseNumber}
@@ -328,18 +304,16 @@ export function ReaderPage() {
 						</p>
 					</div>
 					<div className="flex items-center">
-						{wide && (
-							<>
-								<VerseActions
-									chapter={chapter}
-									verse={verse}
-									translator={translator}
-									wide
-									onEditNote={editNote}
-								/>
-								<span aria-hidden="true" className="mx-2 h-6 w-px bg-rule" />
-							</>
-						)}
+						<div className="flex items-center max-lg:hidden">
+							<VerseActions
+								chapter={chapter}
+								verse={verse}
+								translator={translator}
+								wide
+								onEditNote={editNote}
+							/>
+							<span aria-hidden="true" className="mx-2 h-6 w-px bg-rule" />
+						</div>
 						<button
 							type="button"
 							onClick={() => setSheet({ kind: "verses" })}
@@ -351,14 +325,14 @@ export function ReaderPage() {
 						</button>
 					</div>
 				</div>
-				{!wide && (
+				<div className="lg:hidden">
 					<ProgressStrip
 						chapterNumber={chapter.number}
 						versesCount={chapter.versesCount}
 						current={verseNumber}
 						onOpen={() => setSheet({ kind: "verses" })}
 					/>
-				)}
+				</div>
 
 				<div
 					key={shown.key}
@@ -369,79 +343,71 @@ export function ReaderPage() {
 					<VerseLeaf
 						chapterNumber={chapter.number}
 						verse={verse}
-						wide={wide}
 						translator={translator}
 						onChangeTranslator={() =>
 							setSheet({ kind: "settings", section: TRANSLATION_SECTION_ID })
 						}
 						actions={
-							!wide && (
-								<VerseActions
-									chapter={chapter}
-									verse={verse}
-									translator={translator}
-									wide={false}
-									onEditNote={editNote}
-								/>
-							)
+							<VerseActions
+								chapter={chapter}
+								verse={verse}
+								translator={translator}
+								wide={false}
+								onEditNote={editNote}
+							/>
 						}
 					/>
-					<VerseNote
-						chapter={chapter}
-						verse={verse}
-						wide={wide}
-						onEditNote={editNote}
-					/>
-					{wide ? (
-						<>
-							<TranslationColumns
-								verse={verse}
-								englishTranslator={translator}
-								hindiTranslator={hindiTranslator}
-								showHindi={preferences.showHindi}
-								onChange={(language) =>
-									setSheet({
-										kind: "settings",
-										section:
-											language === "Hindi"
-												? HINDI_SECTION_ID
-												: TRANSLATION_SECTION_ID,
-									})
-								}
-							/>
-							<WideStudy
-								chapterNumber={chapter.number}
-								verse={verse}
-								commentators={verseCommentators}
-							/>
-						</>
-					) : (
-						<VerseStudy
+					<VerseNote chapter={chapter} verse={verse} onEditNote={editNote} />
+					<div className="max-lg:hidden">
+						<TranslationColumns
+							verse={verse}
+							englishTranslator={translator}
+							hindiTranslator={hindiTranslator}
+							showHindi={preferences.showHindi}
+							onChange={(language) =>
+								setSheet({
+									kind: "settings",
+									section:
+										language === "Hindi"
+											? HINDI_SECTION_ID
+											: TRANSLATION_SECTION_ID,
+								})
+							}
+						/>
+					</div>
+					{wideStudy ? (
+						<WideStudy
 							chapterNumber={chapter.number}
 							verse={verse}
-							hindiTranslator={hindiTranslator}
 							commentators={verseCommentators}
 						/>
+					) : (
+						<div className="lg:hidden">
+							<VerseStudy
+								chapterNumber={chapter.number}
+								verse={verse}
+								hindiTranslator={hindiTranslator}
+								commentators={verseCommentators}
+							/>
+						</div>
 					)}
 				</div>
 			</main>
 
-			{!wide && (
-				<nav
-					data-bottom-bar
-					aria-label="Previous and next verse"
-					className="fixed inset-x-0 bottom-0 z-20 border-t bg-ground pb-[env(safe-area-inset-bottom)]"
-				>
-					<div className="mx-auto flex h-14 max-w-[720px] items-stretch justify-between px-2 md:px-4">
-						<StepLink
-							target={previous}
-							direction="previous"
-							blocked={isNavigating}
-						/>
-						<StepLink target={next} direction="next" blocked={isNavigating} />
-					</div>
-				</nav>
-			)}
+			<nav
+				data-bottom-bar
+				aria-label="Previous and next verse"
+				className="fixed inset-x-0 bottom-0 z-20 border-t bg-ground pb-[env(safe-area-inset-bottom)] lg:hidden"
+			>
+				<div className="mx-auto flex h-14 max-w-[720px] items-stretch justify-between px-2 md:px-4">
+					<StepLink
+						target={previous}
+						direction="previous"
+						blocked={isNavigating}
+					/>
+					<StepLink target={next} direction="next" blocked={isNavigating} />
+				</div>
+			</nav>
 
 			<p aria-live="polite" className="sr-only">
 				{shown.direction

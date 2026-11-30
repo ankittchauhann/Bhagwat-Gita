@@ -48,9 +48,15 @@ export async function install() {
 	}
 }
 
-export function isInstalled() {
+function isInstalled() {
 	return (
 		window.matchMedia("(display-mode: standalone)").matches ||
 		("standalone" in navigator && navigator.standalone === true)
 	);
+}
+
+const noChange = () => () => {};
+
+export function useInstalled() {
+	return useSyncExternalStore(noChange, isInstalled, () => false);
 }

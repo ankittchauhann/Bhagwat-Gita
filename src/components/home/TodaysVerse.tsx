@@ -4,10 +4,13 @@ import {
 } from "@/components/reader/verseNavigation";
 import { buttonClass } from "@/components/ui/button";
 import { PICTURES, pictureSources } from "@/lib/credits";
+import { type ChapterBrief, loadChapter } from "@/lib/gitaData";
+import { verseForDate } from "@/lib/todaysVerse";
 import { WIDE_SCREEN, useMediaQuery } from "@/lib/useMediaQuery";
 import { cn } from "@/lib/utils";
+import { usePreferences } from "@/store/preferencesStore";
 import { Link } from "@tanstack/react-router";
-import { type KeyboardEvent, useId, useRef, useState } from "react";
+import { type KeyboardEvent, useEffect, useId, useRef, useState } from "react";
 import { revealDelay } from "./Reveal";
 
 export interface TodaysVerseData {
@@ -17,6 +20,43 @@ export interface TodaysVerseData {
 	transliteration: string[];
 	translation: string;
 	translatorName: string;
+}
+
+async function loadTodaysVerse(
+	chapters: ChapterBrief[],
+): Promise<TodaysVerseData> {
+	const today = verseForDate(new Date(), chapters);
+	const { verses, translators } = await loadChapter(today.chapter);
+	const verse = verses[today.verse - 1];
+	const { englishTranslatorId } = usePreferences.getState();
+	const translator =
+		translators.find((author) => author.id === englishTranslatorId) ??
+		translators[0];
+	return {
+		...today,
+		lines: verse.lines,
+		transliteration: verse.transliteration,
+		translation: verse.translations[translator.id],
+		translatorName: translator.name,
+	};
+}
+
+// Picked in the browser on the reader's date, not at build time.
+export function TodaysVerseSection({ chapters }: { chapters: ChapterBrief[] }) {
+	const [today, setToday] = useState<TodaysVerseData | null>(null);
+
+	useEffect(() => {
+		let current = true;
+		loadTodaysVerse(chapters).then(
+			(loaded) => current && setToday(loaded),
+			() => {},
+		);
+		return () => {
+			current = false;
+		};
+	}, [chapters]);
+
+	return today ? <TodaysVerse today={today} /> : <TodaysVersePlaceholder />;
 }
 
 const TABS = [

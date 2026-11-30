@@ -11,8 +11,8 @@
 		"include": [
 			"src/*",
 			".vscode/*",
-			"index.html",
 			"vite.config.ts",
+			"vitest.config.ts",
 			"playwright.config.ts",
 			"scripts/*",
 			"e2e/*"

@@ -1,0 +1,24 @@
+{
+  "id": "/",
+  "name": "Bhagavad Gita",
+  "short_name": "Gita",
+  "description": "Read all 18 chapters and 701 verses of the Bhagavad Gita (श्रीमद्भगवद्गीता) in Sanskrit, with transliteration, translations and commentaries, online or offline.",
+  "lang": "en",
+  "dir": "ltr",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "theme_color": "#eeecea",
+  "background_color": "#eeecea",
+  "categories": ["books", "education"],
+  "icons": [
+    { "src": "/Bhagwat-Gita-192x192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "/Bhagwat-Gita-512x512.png", "sizes": "512x512", "type": "image/png" },
+    {
+      "src": "/Bhagwat-Gita-maskable-512x512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}

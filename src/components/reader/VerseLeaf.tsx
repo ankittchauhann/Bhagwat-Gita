@@ -1,5 +1,4 @@
 import type { Author, Verse } from "@/lib/gitaData";
-import { cn } from "@/lib/utils";
 import { usePreferences } from "@/store/preferencesStore";
 import type { ReactNode } from "react";
 import { devanagariNumber, halfVerses } from "./verseNavigation";
@@ -25,17 +24,25 @@ export function ChangeButton({
 	);
 }
 
+function layouts(lines: string[]) {
+	const paired = halfVerses(lines);
+	return paired.length === lines.length
+		? [{ lines, className: undefined }]
+		: [
+				{ lines, className: "narrow-only" },
+				{ lines: paired, className: "wide-only" },
+			];
+}
+
 export function VerseLeaf({
 	chapterNumber,
 	verse,
-	wide,
 	translator,
 	onChangeTranslator,
 	actions,
 }: {
 	chapterNumber: number;
 	verse: Verse;
-	wide: boolean;
 	translator: Author | undefined;
 	onChangeTranslator: () => void;
 	actions?: ReactNode;
@@ -44,19 +51,16 @@ export function VerseLeaf({
 		(state) => state.showTransliteration,
 	);
 	const translation = translator ? verse.translations[translator.id] : "";
-	const lines = wide ? halfVerses(verse.lines) : verse.lines;
-	const transliteration = wide
-		? halfVerses(verse.transliteration)
-		: verse.transliteration;
-	const lastLine = lines.length - 1;
+	const marker = (
+		<span aria-hidden="true" className="whitespace-nowrap text-rubric">
+			{" ॥ "}
+			{devanagariNumber(`${chapterNumber}.${verse.number}`)}
+			{" ॥"}
+		</span>
+	);
 
 	return (
-		<article
-			className={cn(
-				"ruled-leaf mt-4 rounded-[8px] bg-leaf",
-				wide ? "px-30 pt-9 pb-10 text-center" : "px-7 py-6 md:px-12 md:py-9",
-			)}
-		>
+		<article className="ruled-leaf mt-4 rounded-[8px] bg-leaf px-7 py-6 md:px-12 md:py-9 lg:px-30 lg:pt-9 lg:pb-10 lg:text-center">
 			{verse.speakerLine && (
 				<p lang="sa" className="mb-1 font-sanskrit text-[17px] text-muted">
 					{verse.speakerLine.sanskrit}
@@ -64,49 +68,39 @@ export function VerseLeaf({
 			)}
 			<p
 				lang="sa"
-				className={cn(
-					"verse-sanskrit verse-lines",
-					wide && "text-center",
-					wide && verse.lines.length === 4 && "long-metre",
-				)}
+				className={`verse-sanskrit verse-lines wide-centre${verse.lines.length === 4 ? " long-metre" : ""}`}
 			>
-				{lines.map((line, index) => (
-					<span key={line}>
-						{line}
-						{index === lastLine && (
-							<span
-								aria-hidden="true"
-								className="whitespace-nowrap text-rubric"
-							>
-								{" ॥ "}
-								{devanagariNumber(`${chapterNumber}.${verse.number}`)}
-								{" ॥"}
-							</span>
-						)}
-					</span>
-				))}
+				{layouts(verse.lines).map(({ lines, className }) =>
+					lines.map((line, index) => (
+						<span key={`${className}-${line}`} className={className}>
+							{line}
+							{index === lines.length - 1 && marker}
+						</span>
+					)),
+				)}
 			</p>
 
 			{showTransliteration && (
-				<p
-					className={cn(
-						"transliteration-text verse-lines text-muted",
-						wide ? "mt-5 text-center" : "mt-4",
-					)}
-				>
+				<p className="transliteration-text verse-lines wide-centre mt-4 text-muted lg:mt-5">
 					{verse.speakerLine && (
 						<span lang="sa-Latn">{verse.speakerLine.transliteration}</span>
 					)}
-					{transliteration.map((line) => (
-						<span key={line} lang={DEVANAGARI.test(line) ? "sa" : "sa-Latn"}>
-							{line}
-						</span>
-					))}
+					{layouts(verse.transliteration).map(({ lines, className }) =>
+						lines.map((line) => (
+							<span
+								key={`${className}-${line}`}
+								lang={DEVANAGARI.test(line) ? "sa" : "sa-Latn"}
+								className={className}
+							>
+								{line}
+							</span>
+						)),
+					)}
 				</p>
 			)}
 
-			{!wide && translator && translation && (
-				<div className="mt-6 border-t pt-5">
+			{translator && translation && (
+				<div className="mt-6 border-t pt-5 lg:hidden">
 					<p lang="en" className="reading-text">
 						{translation}
 					</p>
@@ -120,7 +114,9 @@ export function VerseLeaf({
 				</div>
 			)}
 			{actions && (
-				<div className="-mx-4 mt-2 border-t pt-1 md:-mx-8">{actions}</div>
+				<div className="-mx-4 mt-2 border-t pt-1 md:-mx-8 lg:hidden">
+					{actions}
+				</div>
 			)}
 		</article>
 	);

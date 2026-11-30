@@ -1,5 +1,5 @@
 import { Button } from "@/components/ui/button";
-import type { ChapterInfo, Credits } from "@/lib/gitaData";
+import type { ChapterBrief, Credits } from "@/lib/gitaData";
 import { commentaryBytesLeft, formatBytes, textBytesLeft } from "@/lib/offline";
 import { type DownloadTarget, useOfflineLibrary } from "@/store/offlineStore";
 import { Check, Download } from "lucide-react";
@@ -33,7 +33,7 @@ export function OfflineLibrary({
 	chapters,
 	credits,
 }: {
-	chapters: ChapterInfo[];
+	chapters: ChapterBrief[];
 	credits: Credits;
 }) {
 	const library = useOfflineLibrary();

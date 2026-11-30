@@ -1,4 +1,4 @@
-import { loadChapters } from "@/lib/gitaData";
+import { briefOf, loadChapters } from "@/lib/gitaData";
 import { SITE_TITLE } from "@/lib/site";
 import { createFileRoute } from "@tanstack/react-router";
 import { PageLoading, RouteError } from "../components/RouteStatus";
@@ -14,7 +14,7 @@ export const Route = createFileRoute("/search")({
 	}),
 	loader: async () => {
 		const { chapters } = await loadChapters();
-		return { chapters };
+		return { chapters: chapters.map(briefOf) };
 	},
 	head: () => ({
 		meta: [

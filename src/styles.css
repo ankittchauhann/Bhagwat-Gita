@@ -126,22 +126,22 @@
 	}
 }
 
-[data-sanskrit-size="0"] {
+:root[data-sanskrit-size="0"] [data-reader] {
 	--sa-scale: 0.85;
 }
-[data-sanskrit-size="2"] {
+:root[data-sanskrit-size="2"] [data-reader] {
 	--sa-scale: 1.15;
 }
-[data-sanskrit-size="3"] {
+:root[data-sanskrit-size="3"] [data-reader] {
 	--sa-scale: 1.3;
 }
-[data-translation-size="0"] {
+:root[data-translation-size="0"] [data-reader] {
 	--tr-scale: 0.9;
 }
-[data-translation-size="2"] {
+:root[data-translation-size="2"] [data-reader] {
 	--tr-scale: 1.1;
 }
-[data-translation-size="3"] {
+:root[data-translation-size="3"] [data-reader] {
 	--tr-scale: 1.2;
 }
 
@@ -167,9 +167,37 @@
 	text-indent: 0;
 }
 
-/* Two quarter-lines of a long-metre verse share a line on wide screens, so they are set a little smaller. */
-.verse-sanskrit.long-metre {
-	font-size: calc(var(--sa-base) * var(--sa-scale) * 0.85);
+/* CSS picks the long-metre layout so pre-rendered pages need no script. */
+.verse-lines > .wide-only {
+	display: none;
+}
+
+@media (min-width: 1024px) {
+	.verse-lines > .narrow-only {
+		display: none;
+	}
+
+	.verse-lines > .wide-only {
+		display: block;
+	}
+
+	.verse-lines > .narrow-only + .wide-only {
+		margin-top: 0;
+	}
+
+	.verse-lines.wide-centre {
+		text-align: center;
+	}
+
+	.verse-lines.wide-centre > span {
+		padding-left: 0;
+		text-indent: 0;
+	}
+
+	/* Two quarter-lines share a line, so they are set a little smaller. */
+	.verse-sanskrit.long-metre {
+		font-size: calc(var(--sa-base) * var(--sa-scale) * 0.85);
+	}
 }
 
 /* The red double rule down each margin of a manuscript leaf. */

@@ -3,7 +3,7 @@ export type ThemeSetting = Theme | "system";
 
 export const THEME_STORAGE_KEY = "theme";
 
-// Keep in sync with the inline script in index.html, which applies the theme before first paint.
+// The before-paint script in src/routes/__root.tsx reads the same storage key.
 export const THEME_COLORS: Record<Theme, string> = {
 	light: "#eeecea",
 	dark: "#121212",

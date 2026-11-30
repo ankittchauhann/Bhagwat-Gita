@@ -1,9 +1,9 @@
-import type { ChapterInfo } from "./gitaData";
+import type { ChapterBrief } from "./gitaData";
 
 const DAY = 86_400_000;
 
 // The same verse for everyone on a calendar day, moving one verse a day through the whole Gita.
-export function verseForDate(date: Date, chapters: ChapterInfo[]) {
+export function verseForDate(date: Date, chapters: ChapterBrief[]) {
 	const total = chapters.reduce((sum, chapter) => sum + chapter.versesCount, 0);
 	const day = Math.floor(
 		Date.UTC(date.getFullYear(), date.getMonth(), date.getDate()) / DAY,

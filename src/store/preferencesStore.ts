@@ -98,3 +98,15 @@ export const usePreferences = create<PreferencesState>()(
 		},
 	),
 );
+
+// On <html> so the before-paint script can set them too.
+function applyTextSizes({ sanskritSize, translationSize }: Preferences) {
+	const root = document.documentElement;
+	root.dataset.sanskritSize = String(sanskritSize);
+	root.dataset.translationSize = String(translationSize);
+}
+
+if (typeof document !== "undefined") {
+	applyTextSizes(usePreferences.getState());
+	usePreferences.subscribe(applyTextSizes);
+}

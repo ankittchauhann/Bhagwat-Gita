@@ -2,6 +2,7 @@ import { AppHeader } from "@/components/AppHeader";
 import { devanagariNumber } from "@/components/reader/verseNavigation";
 import { Button, buttonClass } from "@/components/ui/button";
 import { CHAPTER_COUNT, DataLoadError } from "@/lib/gitaData";
+import { useHydrated } from "@/lib/useHydrated";
 import { useOfflineLibrary } from "@/store/offlineStore";
 import {
 	type ErrorComponentProps,
@@ -41,7 +42,9 @@ function StatusPage({
 	);
 }
 
+// One placeholder for every address, so the shell hydrates on any of them.
 export function PageLoading({ label }: { label: string }) {
+	const hydrated = useHydrated();
 	return (
 		<main className="min-h-dvh bg-ground" aria-busy="true">
 			<div className="mx-auto max-w-[720px] space-y-3 px-4 pt-16">
@@ -52,7 +55,7 @@ export function PageLoading({ label }: { label: string }) {
 				<div className="h-20 w-full rounded-[8px] bg-leaf" />
 			</div>
 			<p className="sr-only" aria-live="polite">
-				{label}
+				{hydrated ? label : "Loading…"}
 			</p>
 		</main>
 	);
@@ -132,7 +135,7 @@ export function RouteError({ error }: ErrorComponentProps) {
 
 	if (
 		(error instanceof DataLoadError && error.status === null) ||
-		!navigator.onLine
+		(typeof navigator !== "undefined" && !navigator.onLine)
 	) {
 		return <OfflinePage />;
 	}
@@ -143,7 +146,9 @@ export function RouteError({ error }: ErrorComponentProps) {
 				<CircleAlert aria-hidden="true" className="size-5 text-rubric" />
 				Couldn't load this page
 			</h1>
-			<p className="mt-2 text-[16px] text-muted">{error.message}</p>
+			<p className="mt-2 text-[16px] text-muted">
+				{error instanceof Error ? error.message : "Something went wrong."}
+			</p>
 			<div className="mt-6 flex flex-wrap justify-center gap-3">
 				<Button variant="primary" onClick={() => router.invalidate()}>
 					Try again
