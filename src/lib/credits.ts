@@ -96,6 +96,14 @@ export const FONTS = [
 	{ name: "Tiro Devanagari Sanskrit", foundry: "Tiro Typeworks" },
 	{ name: "Source Serif 4", foundry: "Adobe" },
 	{ name: "Libre Franklin", foundry: "Impallari Type" },
+	{
+		name: "Tiro Tamil, Tiro Bangla, Tiro Kannada, Tiro Telugu",
+		foundry: "Tiro Typeworks",
+	},
+	{
+		name: "Noto Serif Gujarati, Malayalam and Oriya",
+		foundry: "Google",
+	},
 ];
 
 export const FONT_LICENCE = {

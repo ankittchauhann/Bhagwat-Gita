@@ -533,7 +533,7 @@ export function downloadSizesFor(data: BuiltData): DownloadSizes {
 
 export function searchFilesFor(
 	data: BuiltData,
-): Record<SearchScript, SearchFile> {
+): Record<Extract<SearchScript, "latin" | "devanagari">, SearchFile> {
 	const [first] = data.chapterFiles;
 	const authors = (language: Language) =>
 		(first?.translators ?? [])

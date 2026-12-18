@@ -1,7 +1,7 @@
 import { AppHeader } from "@/components/AppHeader";
 import { SPEAKER_NAMES } from "@/components/reader/verseNavigation";
 import { Button } from "@/components/ui/button";
-import type { ChapterBrief } from "@/lib/gitaData";
+import type { ChapterBrief, SearchScript } from "@/lib/gitaData";
 import {
 	type Reference,
 	type Segment,
@@ -134,6 +134,27 @@ function ChapterLink({ chapter }: { chapter: ChapterBrief }) {
 	);
 }
 
+const VERSE_LABEL: Record<SearchScript, string> = {
+	latin: "Transliteration",
+	devanagari: "Sanskrit",
+	tamil: "Sanskrit in Tamil script",
+	gujarati: "Sanskrit in Gujarati script",
+};
+
+const SCRIPT_LANG: Record<SearchScript, string> = {
+	latin: "sa-Latn",
+	devanagari: "sa",
+	tamil: "sa-Taml",
+	gujarati: "sa-Gujr",
+};
+
+const TRANSLATION_LANG: Record<SearchScript, string> = {
+	latin: "en",
+	devanagari: "hi",
+	tamil: "ta",
+	gujarati: "gu",
+};
+
 function Tips() {
 	return (
 		<>
@@ -144,7 +165,9 @@ function Tips() {
 			</Panel>
 			<Panel title="What is searched">
 				The five English translations and the transliteration. Type in
-				Devanagari to search the Sanskrit and the two Hindi translations.
+				Devanagari to search the Sanskrit and the two Hindi translations, in
+				Tamil or Gujarati to search Bharati's or Gandhi's translation, or the
+				Sanskrit in Bengali, Kannada, Malayalam, Odia or Telugu script.
 			</Panel>
 			<Panel title="Try">
 				<ul className="mt-2 flex flex-wrap gap-2">
@@ -256,12 +279,7 @@ export function SearchPage() {
 				? hits
 						.slice(0, shown)
 						.map((hit) =>
-							verseResult(
-								done.file,
-								hit,
-								preferredAuthor,
-								script === "devanagari" ? "Sanskrit" : "Transliteration",
-							),
+							verseResult(done.file, hit, preferredAuthor, VERSE_LABEL[script]),
 						)
 						.filter((result) => result !== null)
 				: [],
@@ -275,13 +293,9 @@ export function SearchPage() {
 			: `${hits.length} ${hits.length === 1 ? "verse" : "verses"}${done.allWords ? "" : " with some of these words"}`;
 
 	const textLang = (source: string) =>
-		source === "Transliteration"
-			? "sa-Latn"
-			: source === "Sanskrit"
-				? "sa"
-				: script === "devanagari"
-					? "hi"
-					: "en";
+		source === VERSE_LABEL[script]
+			? SCRIPT_LANG[script]
+			: TRANSLATION_LANG[script];
 
 	return (
 		<div className="min-h-dvh bg-ground">
@@ -416,7 +430,16 @@ export function SearchPage() {
 													</span>
 													<span className="min-w-0">
 														<span
-															lang="sa"
+															lang={
+																script === "tamil" || script === "gujarati"
+																	? SCRIPT_LANG[script]
+																	: "sa"
+															}
+															data-script={
+																script === "tamil" || script === "gujarati"
+																	? script
+																	: undefined
+															}
 															className="block font-sanskrit text-[17px] leading-snug text-muted sm:text-[18px]"
 														>
 															{result.firstLine}

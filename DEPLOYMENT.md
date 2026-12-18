@@ -22,11 +22,11 @@ Pushing to `main` deploys automatically. `vercel.json`:
 
 Vite 8 needs Node.js 20.19+ or 22.12+ during the build; Vercel's default Node version is newer. If the project settings pin an older one, change it to 22.x.
 
-Because data files are cached for a year, change the folder name and `DATA_VERSION` in `src/lib/dataPaths.ts` (for example `v2` → `v3`) whenever `bun run data` produces different files. Readers' saved chapters live in caches named after that version (`gita-text-v2`, `gita-commentary-v2`); the app deletes the old ones on its next start, and readers download again.
+Because data files are cached for a year, change the folder name and `DATA_VERSION` in `src/lib/dataPaths.ts` (for example `v2` → `v3`) whenever `bun run data` produces different files. Adding new files (as Phase 7 added `lang/`, `script/` and two search files) needs no change. Changing existing ones does, and that includes updating a pinned Wikisource revision in `scripts/translation-sources.ts`. Readers' saved chapters live in caches named after that version (`gita-text-v2`, `gita-commentary-v2`); the app deletes the old ones on its next start, and readers download again.
 
 ## Offline and updates
 
-The service worker precaches the app's scripts and styles, the shell, the fonts, `chapters.json`, `credits.json`, `sizes.json`, the icons and the manifest. A reader's first visit gets the pre-rendered page; once the worker is installed, every page opens from the cached shell, online or offline, and reads saved chapters from Cache Storage. After a deploy, open readers see "A new version of the reader is ready · Reload"; installed apps also check for a new version every hour.
+The service worker precaches the app's scripts and styles, the shell, the Devanagari and Latin fonts, `chapters.json`, `credits.json`, `sizes.json`, the icons and the manifest. A script font (Tamil, Gujarati and so on) is kept the first time a reader's page shows it. A reader's language files are kept like chapters, and the chapter downloads include them. A reader's first visit gets the pre-rendered page; once the worker is installed, every page opens from the cached shell, online or offline, and reads saved chapters from Cache Storage. After a deploy, open readers see "A new version of the reader is ready · Reload"; installed apps also check for a new version every hour.
 
 ## Checking a preview before merging
 

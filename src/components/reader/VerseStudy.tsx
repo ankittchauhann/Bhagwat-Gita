@@ -5,6 +5,7 @@ import { usePreferences } from "@/store/preferencesStore";
 import { useId } from "react";
 import { useShallow } from "zustand/react/shallow";
 import { CommentarySection } from "./CommentarySection";
+import type { SecondTranslation } from "./secondTranslation";
 
 interface WordMeaning {
 	position: number;
@@ -68,7 +69,7 @@ function WordMeaningsTable({ text }: { text: string }) {
 	);
 }
 
-// On a laptop the Hindi translation sits beside the English one, so only the commentary and word meanings remain here.
+// On a laptop the second translation sits beside the English, so only these remain.
 export function WideStudy({
 	chapterNumber,
 	verse,
@@ -117,26 +118,22 @@ export function WideStudy({
 export function VerseStudy({
 	chapterNumber,
 	verse,
-	hindiTranslator,
+	second,
 	commentators,
 }: {
 	chapterNumber: number;
 	verse: Verse;
-	hindiTranslator: Author | undefined;
+	second: SecondTranslation | null;
 	commentators: Author[];
 }) {
 	const preferences = usePreferences(
 		useShallow((state) => ({
 			showWordMeanings: state.showWordMeanings,
-			showHindi: state.showHindi,
 			wordMeaningsOpen: state.wordMeaningsOpen,
-			hindiOpen: state.hindiOpen,
+			translationOpen: state.translationOpen,
 			setPreferences: state.setPreferences,
 		})),
 	);
-	const hindiTranslation = hindiTranslator
-		? verse.translations[hindiTranslator.id]
-		: "";
 
 	return (
 		<div className="mt-6 border-b">
@@ -151,19 +148,28 @@ export function VerseStudy({
 					<WordMeanings text={verse.wordMeanings} />
 				</Disclosure>
 			)}
-			{preferences.showHindi && hindiTranslator && hindiTranslation && (
-				<Disclosure
-					title="Hindi translation"
-					detail={hindiTranslator.name}
-					open={preferences.hindiOpen}
-					onOpenChange={(hindiOpen) =>
-						preferences.setPreferences({ hindiOpen })
-					}
-				>
-					<p lang="hi" className="reading-text">
-						{hindiTranslation}
-					</p>
-				</Disclosure>
+			{second && (second.text || second.note) && (
+				<div data-second-translation={second.lang}>
+					<Disclosure
+						title={`${second.language} translation`}
+						detail={second.translator}
+						open={preferences.translationOpen}
+						onOpenChange={(translationOpen) =>
+							preferences.setPreferences({ translationOpen })
+						}
+					>
+						{second.note && (
+							<p className="mb-3 rounded-[6px] bg-surface px-3 py-2 text-[14px] leading-snug">
+								{second.note}
+							</p>
+						)}
+						{second.text && (
+							<p lang={second.lang} className="reading-text">
+								{second.text}
+							</p>
+						)}
+					</Disclosure>
+				</div>
 			)}
 			{commentators.length > 0 && (
 				<CommentarySection

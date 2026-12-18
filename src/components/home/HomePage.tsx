@@ -72,7 +72,8 @@ function Hero() {
 						className="mt-3.5 max-w-[36ch] font-serif text-[16px] leading-[1.55] lg:mt-6 lg:text-[19px]"
 					>
 						All 18 chapters and 701 verses in Sanskrit, with transliteration,
-						word meanings, seven translations and sixteen commentaries.
+						word meanings, translations in English, Hindi, Tamil and Gujarati,
+						and sixteen commentaries.
 					</p>
 					<Link
 						data-reveal

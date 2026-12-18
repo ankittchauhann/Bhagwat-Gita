@@ -12,7 +12,9 @@ import {
 } from "@/lib/credits";
 import type { Author, Language } from "@/lib/gitaData";
 import { install, useInstallPrompt, useInstalled } from "@/lib/install";
+import { LANGUAGES } from "@/lib/languages";
 import { formatBytes } from "@/lib/offline";
+import { SCRIPTS, VERSE_SCRIPTS } from "@/lib/verseScripts";
 import { useOfflineLibrary } from "@/store/offlineStore";
 import { Link, getRouteApi } from "@tanstack/react-router";
 import { Download } from "lucide-react";
@@ -203,9 +205,59 @@ export function AboutPage() {
 				<Section
 					id="about-translators"
 					title="Translators"
-					note={`${credits.counts.translators} translations. Choose your English and Hindi translator in Reading settings.`}
+					note={`${credits.counts.translators} translations in English and Hindi. Choose your translators in Reading settings.`}
 				>
 					<AuthorList authors={credits.translators} />
+				</Section>
+
+				<Section
+					id="about-languages"
+					title="Translations in Indian languages"
+					note="Real translations by named translators, out of copyright, from a fixed revision of Wikisource. Choose yours under Your language in Reading settings."
+				>
+					<ul className="space-y-5">
+						{Object.values(LANGUAGES).map((language) => (
+							<li key={language.code} className="text-[16px]">
+								<h3 className="font-semibold">
+									<span lang={language.code}>{language.nativeName}</span> ·{" "}
+									{language.name}
+								</h3>
+								<p className="mt-1">
+									{language.translator.name} (
+									<span lang={language.code}>
+										{language.translator.nativeName}
+									</span>
+									, {language.translator.lived}),{" "}
+									<span lang={language.code}>{language.work.nativeTitle}</span>
+									{language.work.published
+										? `, ${language.work.published}`
+										: ""}
+								</p>
+								<p className="mt-1 text-[15px] text-muted">{language.rights}</p>
+								<p className="mt-1 text-[15px]">
+									<a href={language.source.url} className={linkClass}>
+										{language.source.name}
+									</a>
+								</p>
+							</li>
+						))}
+						<li className="text-[15px] text-muted">
+							Gandhi sometimes renders several verses as one passage; each of
+							them shows that passage. He follows the 700-verse count, so 13.1
+							has no Gujarati text.
+						</li>
+						<li className="text-[16px]">
+							<h3 className="font-semibold">The verse in your script</h3>
+							<p className="mt-1 text-[15px] text-muted">
+								The Sanskrit is converted letter by letter from the Devanagari
+								into {VERSE_SCRIPTS.length} scripts (
+								{VERSE_SCRIPTS.map((script) => SCRIPTS[script].name).join(", ")}
+								), following how each prints Sanskrit. Tamil marks the sounds
+								its letters lack with small numbers: ² aspirated, ³ voiced, ⁴
+								voiced and aspirated.
+							</p>
+						</li>
+					</ul>
 				</Section>
 
 				<Section

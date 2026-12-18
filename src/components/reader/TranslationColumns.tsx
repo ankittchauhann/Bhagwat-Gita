@@ -1,37 +1,49 @@
 import type { Author, Verse } from "@/lib/gitaData";
 import { cn } from "@/lib/utils";
 import { ChangeButton } from "./VerseLeaf";
+import type { SecondTranslation } from "./secondTranslation";
 
 function Translation({
 	language,
 	translator,
+	lang,
 	text,
+	note,
 	onChange,
 	className,
 }: {
-	language: "English" | "Hindi";
-	translator: Author;
-	text: string;
+	language: string;
+	translator: string;
+	lang: string;
+	text: string | null;
+	note?: string | null;
 	onChange: () => void;
 	className?: string;
 }) {
 	return (
-		<section className={className}>
+		<section
+			className={className}
+			data-second-translation={lang === "en" ? undefined : lang}
+		>
 			<div className="flex items-center justify-between gap-4">
 				<h2 className="text-[14px] font-semibold text-muted">
-					{language} · <span>{translator.name}</span>
+					{language} · <span>{translator}</span>
 				</h2>
 				<ChangeButton
 					label={`Change ${language} translation`}
 					onClick={onChange}
 				/>
 			</div>
-			<p
-				lang={language === "Hindi" ? "hi" : "en"}
-				className="reading-text mt-2"
-			>
-				{text}
-			</p>
+			{note && (
+				<p className="mt-2 rounded-[6px] bg-surface px-3 py-2 text-[14px] leading-snug">
+					{note}
+				</p>
+			)}
+			{text && (
+				<p lang={lang} className="reading-text mt-2">
+					{text}
+				</p>
+			)}
 		</section>
 	);
 }
@@ -39,42 +51,44 @@ function Translation({
 export function TranslationColumns({
 	verse,
 	englishTranslator,
-	hindiTranslator,
-	showHindi,
-	onChange,
+	second,
+	onChangeEnglish,
+	onChangeSecond,
 }: {
 	verse: Verse;
 	englishTranslator: Author | undefined;
-	hindiTranslator: Author | undefined;
-	showHindi: boolean;
-	onChange: (language: "English" | "Hindi") => void;
+	second: SecondTranslation | null;
+	onChangeEnglish: () => void;
+	onChangeSecond: () => void;
 }) {
 	const english = englishTranslator && verse.translations[englishTranslator.id];
-	const hindi =
-		showHindi && hindiTranslator && verse.translations[hindiTranslator.id];
+	const showSecond = second && (second.text || second.note);
 
 	return (
 		<div
 			className={cn(
 				"mt-7 grid",
-				hindi ? "grid-cols-2" : "max-w-[46rem] grid-cols-1",
+				showSecond ? "grid-cols-2" : "max-w-[46rem] grid-cols-1",
 			)}
 		>
 			{englishTranslator && english && (
 				<Translation
 					language="English"
-					translator={englishTranslator}
+					translator={englishTranslator.name}
+					lang="en"
 					text={english}
-					onChange={() => onChange("English")}
-					className={hindi ? "border-r pr-10" : undefined}
+					onChange={onChangeEnglish}
+					className={showSecond ? "border-r pr-10" : undefined}
 				/>
 			)}
-			{hindiTranslator && hindi && (
+			{second && showSecond && (
 				<Translation
-					language="Hindi"
-					translator={hindiTranslator}
-					text={hindi}
-					onChange={() => onChange("Hindi")}
+					language={second.language}
+					translator={second.translator}
+					lang={second.lang}
+					text={second.text}
+					note={second.note}
+					onChange={onChangeSecond}
 					className="pl-10"
 				/>
 			)}

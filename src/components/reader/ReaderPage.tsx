@@ -5,8 +5,14 @@ import {
 	buttonClass,
 	iconButtonClass,
 } from "@/components/ui/button";
-import { loadChapter, loadChapters } from "@/lib/gitaData";
+import {
+	loadChapter,
+	loadChapters,
+	loadLanguageChapter,
+	loadScriptChapter,
+} from "@/lib/gitaData";
 import { verseKey } from "@/lib/progress";
+import { useLanguageFiles } from "@/lib/useLanguageFiles";
 import { WIDE_SCREEN, useMediaQuery } from "@/lib/useMediaQuery";
 import { cn } from "@/lib/utils";
 import { usePreferences } from "@/store/preferencesStore";
@@ -22,7 +28,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { useShallow } from "zustand/react/shallow";
 import { ChapterRuler, ProgressStrip, StepLink } from "./ChapterRuler";
 import {
-	HINDI_SECTION_ID,
+	LANGUAGE_SECTION_ID,
 	SettingsSheet,
 	TRANSLATION_SECTION_ID,
 } from "./SettingsSheet";
@@ -31,6 +37,7 @@ import { VerseActions, VerseNote } from "./VerseActions";
 import { VerseGridSheet } from "./VerseGridSheet";
 import { VerseLeaf } from "./VerseLeaf";
 import { VerseStudy, WideStudy } from "./VerseStudy";
+import { secondTranslationOf } from "./secondTranslation";
 import { useSwipe } from "./useSwipe";
 import {
 	SPEAKER_NAMES,
@@ -76,9 +83,9 @@ export function ReaderPage() {
 		useShallow((state) => ({
 			englishTranslatorId: state.englishTranslatorId,
 			hindiTranslatorId: state.hindiTranslatorId,
-			showHindi: state.showHindi,
 		})),
 	);
+	const languageFiles = useLanguageFiles(chapter.number);
 	const { setLastPosition, addToHistory, markVerseAsRead } =
 		useReadingHistory();
 	const [sheet, setSheet] = useState<OpenSheet>(null);
@@ -114,6 +121,15 @@ export function ReaderPage() {
 		hindiTranslators.find(
 			(author) => author.id === preferences.hindiTranslatorId,
 		) ?? hindiTranslators[0];
+	const second = secondTranslationOf({
+		language: languageFiles.language,
+		translation: languageFiles.translation,
+		translationFile: languageFiles.translationFile,
+		failed: languageFiles.failed,
+		chapterNumber: chapter.number,
+		verse,
+		hindiTranslator,
+	});
 	const verseCommentators = commentators.filter((author) =>
 		verse.commentators.includes(author.id),
 	);
@@ -149,9 +165,25 @@ export function ReaderPage() {
 		for (const target of [neighbours.previous, neighbours.next]) {
 			if (target && target.chapter !== chapter.number) {
 				loadChapter(target.chapter).catch(() => {});
+				if (languageFiles.script) {
+					loadScriptChapter(languageFiles.script, target.chapter).catch(
+						() => {},
+					);
+				}
+				if (languageFiles.translation) {
+					loadLanguageChapter(languageFiles.translation, target.chapter).catch(
+						() => {},
+					);
+				}
 			}
 		}
-	}, [chapters, chapter.number, verseNumber]);
+	}, [
+		chapters,
+		chapter.number,
+		verseNumber,
+		languageFiles.script,
+		languageFiles.translation,
+	]);
 
 	// Pre-rendered verses ship alone; warm the chapter so Next needs no request.
 	useEffect(() => {
@@ -343,6 +375,13 @@ export function ReaderPage() {
 					<VerseLeaf
 						chapterNumber={chapter.number}
 						verse={verse}
+						script={languageFiles.script}
+						scriptVerse={languageFiles.scriptFile?.verses[verse.number - 1]}
+						scriptPending={
+							Boolean(languageFiles.script) &&
+							!languageFiles.scriptFile &&
+							!languageFiles.failed
+						}
 						translator={translator}
 						onChangeTranslator={() =>
 							setSheet({ kind: "settings", section: TRANSLATION_SECTION_ID })
@@ -362,16 +401,12 @@ export function ReaderPage() {
 						<TranslationColumns
 							verse={verse}
 							englishTranslator={translator}
-							hindiTranslator={hindiTranslator}
-							showHindi={preferences.showHindi}
-							onChange={(language) =>
-								setSheet({
-									kind: "settings",
-									section:
-										language === "Hindi"
-											? HINDI_SECTION_ID
-											: TRANSLATION_SECTION_ID,
-								})
+							second={second}
+							onChangeEnglish={() =>
+								setSheet({ kind: "settings", section: TRANSLATION_SECTION_ID })
+							}
+							onChangeSecond={() =>
+								setSheet({ kind: "settings", section: LANGUAGE_SECTION_ID })
 							}
 						/>
 					</div>
@@ -386,7 +421,7 @@ export function ReaderPage() {
 							<VerseStudy
 								chapterNumber={chapter.number}
 								verse={verse}
-								hindiTranslator={hindiTranslator}
+								second={second}
 								commentators={verseCommentators}
 							/>
 						</div>

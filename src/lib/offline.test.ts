@@ -17,6 +17,7 @@ import {
 	savedStateOf,
 	textBytesLeft,
 	textItems,
+	withLanguageSizes,
 } from "./offline";
 
 class MemoryCache {
@@ -257,5 +258,62 @@ describe("pruneOldCaches", () => {
 		await pruneOldCaches();
 
 		expect(await storage.keys()).toEqual([TEXT_CACHE, "workbox-precache-v2"]);
+	});
+});
+
+describe("a reader's language", () => {
+	const tamil = { translation: "ta" as const, script: "tamil" as const };
+
+	it("counts a chapter as saved only with its translation and script files", () => {
+		const urls = [
+			`${base}/chapter/2.json`,
+			`${base}/chapter/3.json`,
+			`${base}/lang/ta/2.json`,
+			`${base}/script/tamil/2.json`,
+			`${base}/lang/ta/3.json`,
+		];
+		expect([...savedStateOf(urls, tamil).text]).toEqual([2]);
+		expect([...savedStateOf(urls).text]).toEqual([2, 3]);
+	});
+
+	it("downloads the chapter with its language files, into the text cache", () => {
+		expect(textItems([2], tamil)).toEqual([
+			{ cacheName: TEXT_CACHE, path: "/chapter/2.json" },
+			{ cacheName: TEXT_CACHE, path: "/lang/ta/2.json" },
+			{ cacheName: TEXT_CACHE, path: "/script/tamil/2.json" },
+		]);
+	});
+
+	it("adds the language files to each chapter's download size", () => {
+		const sizes: DownloadSizes = {
+			chapters: [
+				{ number: 1, text: 100, commentary: 0 },
+				{ number: 2, text: 200, commentary: 0 },
+			],
+		};
+		const languageSizes = { ta: [10, 20], gu: [1, 2] };
+		const scriptSizes = {
+			bengali: [0, 0],
+			assamese: [0, 0],
+			gujarati: [0, 0],
+			kannada: [0, 0],
+			malayalam: [0, 0],
+			odia: [0, 0],
+			tamil: [5, 6],
+			telugu: [0, 0],
+		};
+		expect(
+			withLanguageSizes(sizes, tamil, languageSizes, scriptSizes).chapters.map(
+				(entry) => entry.text,
+			),
+		).toEqual([115, 226]);
+		expect(
+			withLanguageSizes(
+				sizes,
+				{ translation: null, script: null },
+				languageSizes,
+				scriptSizes,
+			),
+		).toEqual(sizes);
 	});
 });

@@ -5,12 +5,14 @@ import type { ChaptersIndex, SearchFile } from "./gitaData";
 import {
 	INDEX_OPTIONS,
 	type SearchDocument,
+	asciiDigits,
 	highlight,
 	normalizeTerm,
 	parseReference,
 	queryOptions,
 	scriptOf,
 	searchDocuments,
+	toDevanagari,
 	verseResult,
 } from "./search";
 
@@ -18,7 +20,7 @@ const { chapters } = JSON.parse(
 	readFileSync("public/data/v2/chapters.json", "utf8"),
 ) as ChaptersIndex;
 
-function file(script: "latin" | "devanagari") {
+function file(script: "latin" | "devanagari" | "tamil" | "gujarati") {
 	return JSON.parse(
 		readFileSync(`public/data/v2/search/${script}.json`, "utf8"),
 	) as SearchFile;
@@ -130,5 +132,64 @@ describe("highlight", () => {
 		expect(
 			highlight("saṅgo ’stvakarmaṇi", new Set(["sango"])).map((s) => s.match),
 		).toEqual([true, false]);
+	});
+});
+
+describe("searching in Indian scripts", () => {
+	it("routes a query by its script", () => {
+		expect(scriptOf("தொழில்")).toBe("tamil");
+		expect(scriptOf("કર્મને")).toBe("gujarati");
+		expect(scriptOf("কর্মণ্যেবাধিকারস্তে")).toBe("devanagari");
+		expect(scriptOf("ಕರ್ಮಣ್ಯೇವಾಧಿಕಾರಸ್ತೇ")).toBe("devanagari");
+		expect(scriptOf("duty")).toBe("latin");
+	});
+
+	it.each([
+		["Kannada", "ಕರ್ಮಣ್ಯೇವಾಧಿಕಾರಸ್ತೇ"],
+		["Telugu", "కర్మణ్యేవాధికారస్తే"],
+		["Odia", "କର୍ମଣ୍ୟେବାଧିକାରସ୍ତେ"],
+		["Bengali", "কর্মণ্যেবাধিকারস্তে"],
+	])("reads Sanskrit typed in %s as Devanagari", (_script, query) => {
+		const converted = toDevanagari(query);
+		expect(converted.replace("ब", "व")).toBe("कर्मण्येवाधिकारस्ते");
+		const hits = index(file("devanagari")).search(
+			converted,
+			queryOptions("AND"),
+		);
+		expect(hits.map((hit) => hit.id)).toContain("2.47");
+	});
+
+	it("reads verse numbers in every script's digits", () => {
+		expect(asciiDigits("௨.௪௭ ૨.૪૭ ২.৪৭ ౨.౪౭ २.४७")).toBe(
+			"2.47 2.47 2.47 2.47 2.47",
+		);
+		expect(parseReference("૧૮.૬૬", chapters)).toEqual({
+			chapter: 18,
+			verse: 66,
+		});
+		expect(parseReference("௨ ௪௭", chapters)).toEqual({ chapter: 2, verse: 47 });
+	});
+
+	it("finds Bharati's Tamil and Gandhi's Gujarati", () => {
+		const tamil = index(file("tamil")).search(
+			"தொழில் செய்யத்தான்",
+			queryOptions("AND"),
+		);
+		expect(tamil.map((hit) => hit.id)).toContain("2.47");
+		const gujarati = index(file("gujarati")).search(
+			"કર્મને વિશે જ તને અધિકાર",
+			queryOptions("AND"),
+		);
+		expect(gujarati[0]?.id).toBe("2.47");
+	});
+
+	it("finds Sanskrit in Tamil script typed without the superscript marks", () => {
+		expect(normalizeTerm("கர்மண்யேவாதி⁴காரஸ்தே")).toBe(
+			normalizeTerm("கர்மண்யேவாதிகாரஸ்தே"),
+		);
+		const hits = index(file("tamil")).search("கர்மண்யேவாதிகாரஸ்தே", {
+			...queryOptions("AND"),
+		});
+		expect(hits.map((hit) => hit.id)).toContain("2.47");
 	});
 });

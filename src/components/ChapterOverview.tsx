@@ -5,16 +5,53 @@ import { SPEAKER_NAMES } from "@/components/reader/verseNavigation";
 import { buttonClass } from "@/components/ui/button";
 import { SegmentedControl } from "@/components/ui/choice";
 import { groupOf, groupRange } from "@/lib/chapterGroups";
-import { loadChapter } from "@/lib/gitaData";
+import {
+	type LanguageChapterFile,
+	loadChapter,
+	loadLanguageChapter,
+	peekLanguageChapter,
+} from "@/lib/gitaData";
+import { LANGUAGES, type TranslationLanguage } from "@/lib/languages";
 import { continueVerse, readCount } from "@/lib/progress";
+import { READER_LANGUAGE_INFO } from "@/lib/readerLanguages";
 import { cn } from "@/lib/utils";
+import { usePreferences } from "@/store/preferencesStore";
 import { useReadingHistory } from "@/store/readingHistoryStore";
 import { Link, getRouteApi, useNavigate } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 
 const route = getRouteApi("/chapter/$chapterId/");
 
-type SummaryLanguage = "english" | "hindi";
+type SummaryLanguage = "english" | "hindi" | TranslationLanguage;
+
+// The reader's own language, when its translator wrote a summary of this chapter.
+function useLanguageSummary(chapterNumber: number) {
+	const choice = usePreferences(
+		(state) => READER_LANGUAGE_INFO[state.language].translation,
+	);
+	const language = choice && choice !== "hindi" ? choice : null;
+	const [file, setFile] = useState<LanguageChapterFile | undefined>();
+
+	useEffect(() => {
+		if (!language) {
+			setFile(undefined);
+			return;
+		}
+		let current = true;
+		setFile(peekLanguageChapter(language, chapterNumber));
+		loadLanguageChapter(language, chapterNumber).then(
+			(loaded) => current && setFile(loaded),
+			() => {},
+		);
+		return () => {
+			current = false;
+		};
+	}, [language, chapterNumber]);
+
+	return language && file?.summary && file.language === language
+		? { language, summary: file.summary }
+		: null;
+}
 
 function paragraphs(text: string) {
 	return text
@@ -48,7 +85,14 @@ export function ChapterOverview() {
 	}, [oldLinkVerse, chapter, navigate]);
 	const versesRead = useReadingHistory((state) => state.stats.versesRead);
 	const lastPosition = useReadingHistory((state) => state.lastPosition);
-	const [language, setLanguage] = useState<SummaryLanguage>("english");
+	const [chosen, setLanguage] = useState<SummaryLanguage>("english");
+	const languageSummary = useLanguageSummary(chapter.number);
+	const language =
+		chosen === "english" ||
+		chosen === "hindi" ||
+		chosen === languageSummary?.language
+			? chosen
+			: "english";
 	const [expanded, setExpanded] = useState(false);
 
 	const group = groupOf(chapter.number);
@@ -64,8 +108,18 @@ export function ChapterOverview() {
 			? lastPosition.verseNumber
 			: null;
 	const summary = paragraphs(
-		language === "hindi" ? chapter.summaryHindi : chapter.summary,
+		language === "english"
+			? chapter.summary
+			: language === "hindi"
+				? chapter.summaryHindi
+				: (languageSummary?.summary ?? ""),
 	);
+	const summaryCredit =
+		language === "english" || language === "hindi"
+			? null
+			: LANGUAGES[language].work.published
+				? `From ${LANGUAGES[language].translator.name}'s ${LANGUAGES[language].work.title}`
+				: `From ${LANGUAGES[language].translator.name}'s translation`;
 	const previous = chapters[chapter.number - 2];
 	const following = chapters[chapter.number];
 
@@ -167,6 +221,14 @@ export function ChapterOverview() {
 								options={[
 									{ value: "english", label: "English" },
 									{ value: "hindi", label: "Hindi" },
+									...(languageSummary
+										? [
+												{
+													value: languageSummary.language,
+													label: LANGUAGES[languageSummary.language].name,
+												},
+											]
+										: []),
 								]}
 								value={language}
 								onChange={setLanguage}
@@ -174,7 +236,13 @@ export function ChapterOverview() {
 						</div>
 						<div
 							id="chapter-summary"
-							lang={language === "hindi" ? "hi" : "en"}
+							lang={
+								language === "english"
+									? "en"
+									: language === "hindi"
+										? "hi"
+										: language
+							}
 							className="reading-text study-text mt-4"
 						>
 							{!expanded && (
@@ -186,6 +254,9 @@ export function ChapterOverview() {
 								))}
 							</div>
 						</div>
+						{summaryCredit && (
+							<p className="mt-3 text-[14px] text-muted">{summaryCredit}</p>
+						)}
 						<button
 							type="button"
 							aria-expanded={expanded}

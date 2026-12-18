@@ -1,7 +1,9 @@
-import type { Author, Verse } from "@/lib/gitaData";
+import type { Author, ScriptChapterFile, Verse } from "@/lib/gitaData";
+import { markerNumber } from "@/lib/readerLanguages";
+import { SCRIPTS, type VerseScript } from "@/lib/verseScripts";
 import { usePreferences } from "@/store/preferencesStore";
 import type { ReactNode } from "react";
-import { devanagariNumber, halfVerses } from "./verseNavigation";
+import { halfVerses } from "./verseNavigation";
 
 const DEVANAGARI = /[ऀ-ॿ]/;
 
@@ -37,12 +39,18 @@ function layouts(lines: string[]) {
 export function VerseLeaf({
 	chapterNumber,
 	verse,
+	script,
+	scriptVerse,
+	scriptPending,
 	translator,
 	onChangeTranslator,
 	actions,
 }: {
 	chapterNumber: number;
 	verse: Verse;
+	script: VerseScript | null;
+	scriptVerse: ScriptChapterFile["verses"][number] | undefined;
+	scriptPending: boolean;
 	translator: Author | undefined;
 	onChangeTranslator: () => void;
 	actions?: ReactNode;
@@ -51,26 +59,43 @@ export function VerseLeaf({
 		(state) => state.showTransliteration,
 	);
 	const translation = translator ? verse.translations[translator.id] : "";
+	const shownScript = script && scriptVerse ? script : null;
+	const lines = shownScript && scriptVerse ? scriptVerse.lines : verse.lines;
+	const speaker =
+		shownScript && scriptVerse
+			? scriptVerse.speaker
+			: verse.speakerLine?.sanskrit;
+	const lang = shownScript ? SCRIPTS[shownScript].lang : "sa";
+	// The space stays outside the marker so it can move to its own line after a long word.
 	const marker = (
-		<span aria-hidden="true" className="whitespace-nowrap text-rubric">
-			{" ॥ "}
-			{devanagariNumber(`${chapterNumber}.${verse.number}`)}
-			{" ॥"}
-		</span>
+		<>
+			{" "}
+			<span aria-hidden="true" className="whitespace-nowrap text-rubric">
+				{"॥ "}
+				{markerNumber(chapterNumber, verse.number, shownScript)}
+				{" ॥"}
+			</span>
+		</>
 	);
 
 	return (
 		<article className="ruled-leaf mt-4 rounded-[8px] bg-leaf px-7 py-6 md:px-12 md:py-9 lg:px-30 lg:pt-9 lg:pb-10 lg:text-center">
-			{verse.speakerLine && (
-				<p lang="sa" className="mb-1 font-sanskrit text-[17px] text-muted">
-					{verse.speakerLine.sanskrit}
+			{speaker && (
+				<p
+					lang={lang}
+					data-script={shownScript ?? "devanagari"}
+					className="mb-1 font-sanskrit text-[17px] text-muted"
+				>
+					{speaker}
 				</p>
 			)}
 			<p
-				lang="sa"
-				className={`verse-sanskrit verse-lines wide-centre${verse.lines.length === 4 ? " long-metre" : ""}`}
+				lang={lang}
+				data-script={shownScript ?? "devanagari"}
+				data-pending={scriptPending || undefined}
+				className={`verse-sanskrit verse-lines wide-centre${lines.length === 4 ? " long-metre" : ""}`}
 			>
-				{layouts(verse.lines).map(({ lines, className }) =>
+				{layouts(lines).map(({ lines, className }) =>
 					lines.map((line, index) => (
 						<span key={`${className}-${line}`} className={className}>
 							{line}

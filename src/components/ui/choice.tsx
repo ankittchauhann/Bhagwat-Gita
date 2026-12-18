@@ -1,9 +1,9 @@
 import { cn } from "@/lib/utils";
-import { useId } from "react";
+import { type ReactNode, useId } from "react";
 
 interface Option<T extends string | number> {
 	value: T;
-	label: string;
+	label: ReactNode;
 }
 
 export function SegmentedControl<T extends string | number>({
