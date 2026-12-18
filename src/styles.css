@@ -343,11 +343,14 @@
 	}
 }
 
+/* The height is in viewport units, not %, so the sheet's list gets a definite height and scrolls inside it. */
 dialog.sheet {
+	--sheet-height: min(88dvh, 100dvh - 1.5rem);
 	box-sizing: border-box;
 	width: 100%;
 	max-width: 100%;
-	max-height: min(88dvh, 100% - 1.5rem);
+	max-height: var(--sheet-height);
+	overflow: hidden;
 	margin: auto 0 0;
 	padding: 0;
 	border: 0;
@@ -372,8 +375,8 @@ dialog.sheet[open]::backdrop {
 
 @media (min-width: 768px) {
 	dialog.sheet {
+		--sheet-height: min(80dvh, 720px);
 		width: min(560px, 100% - 3rem);
-		max-height: min(80dvh, 720px);
 		margin: auto;
 		border-radius: 8px;
 	}
