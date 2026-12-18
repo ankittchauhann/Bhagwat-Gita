@@ -1,6 +1,6 @@
 # Shrimad Bhagavad Gita
 
-A free reader for the Bhagavad Gita, verse by verse: all 18 chapters and 701 verses in Sanskrit, with transliteration, word meanings, seven translations and sixteen commentaries. It reads on a phone or a laptop, keeps working offline, and has no ads, accounts or tracking.
+A free reader for the Bhagavad Gita, verse by verse: all 18 chapters and 701 verses in Sanskrit, with transliteration, word meanings, translations in English, Hindi, Tamil and Gujarati, and sixteen commentaries. It reads on a phone or a laptop, keeps working offline, and has no ads, accounts or tracking.
 
 **Live:** [bhagwat-gita-iota.vercel.app](https://bhagwat-gita-iota.vercel.app)
 
@@ -11,10 +11,16 @@ The redesign, its decisions and the evidence for each phase are in [REDESIGN_ACT
 - **One verse per page**, at its own address (`/chapter/2/verse/47`). The Sanskrit is set half-verse by half-verse in Tiro Devanagari Sanskrit and closed by a red ॥ २.४७ ॥ marker, as in manuscripts, with the speaker on every verse.
 - **Moving around:** previous and next across chapter boundaries (2.72 → 3.1), swipe on a phone, ← and → on a keyboard, and a grid of the chapter's verses with read verses marked. Once a chapter has loaded, moving between its verses makes no network request.
 - **Study sections**, each remembered open or closed: transliteration (IAST), word meanings, five English and two Hindi translations chosen by name, and sixteen commentaries in English, Hindi and Sanskrit, loaded only when opened.
+- **Your language** (Reading settings) sets the second translation and the script of the Sanskrit verse in one choice:
+  - **Hindi:** the Hindi translations; the verse stays in Devanagari.
+  - **Tamil:** Subramania Bharati's translation, with the verse in Tamil script.
+  - **Gujarati:** Gandhi's *Anasaktiyoga*, with the verse in Gujarati script.
+  - **Bengali, Assamese, Kannada, Malayalam, Odia and Telugu:** the verse in that script, until a translation is found.
+  - A switch keeps the verse in Devanagari. Chapter pages show the translator's own summary.
 - **Wide screens use the width.** From 1024 px the reader shows a chapter ruler, a wide manuscript leaf, English and Hindi side by side, then commentary and word meanings.
 - **Home:** a title card beside manuscript pages of the Gita, "Start reading" or "Continue at 2.47", today's verse (the same for everyone on a given day, in order through all 701), and the contents in the traditional three groups of six chapters.
 - **Chapter list and chapter pages** with your progress, how many verses each speaker has, and the summary in English or Hindi.
-- **Search** (`/search`): type a reference (`2.47`, `2 47`, `ch 2 v 47`, `२.४७`) to go straight to it, or words to search the English translations and transliteration; Devanagari searches the Sanskrit and Hindi. Press `/` anywhere to search.
+- **Search** (`/search`): type a reference (`2.47`, `2 47`, `ch 2 v 47`, `२.४७`, `૨.૪૭`) to go straight to it, or words to search the English translations and transliteration. Devanagari searches the Sanskrit and Hindi; Tamil and Gujarati search Bharati's and Gandhi's translations; Sanskrit typed in another Indian script is searched too. Press `/` anywhere to search.
 - **Saved verses** (`/saved`) with notes of your own, **Share** and **Copy** on every verse, and a reading streak. Everything stays in this browser.
 - **Offline and installable:** every chapter you open stays on the device; whole chapters or all commentaries can be downloaded with their real sizes; the app installs on Android, iPhone and desktop and says when a new version is ready.
 - **Accessible:** WCAG 2.2 AA checked with axe in both themes, full keyboard use, verse changes announced to screen readers, `lang` on every Sanskrit, Hindi and IAST passage, and reduced motion honoured.
@@ -43,6 +49,9 @@ public/data/v2/
   sizes.json                         # bytes of each chapter file and its commentaries (download sizes)
   search/latin.json                  # search text: English translations and transliteration
   search/devanagari.json             # search text: Sanskrit and Hindi translations
+  lang/{ta,gu}/{1..18}.json          # Tamil and Gujarati translations and chapter summaries, with their sizes in lang/sizes.json
+  script/{script}/{1..18}.json       # the Sanskrit in eight scripts, with their sizes in script/sizes.json
+  search/tamil.json, gujarati.json   # search text: each translation and the Sanskrit in its script
 public/sitemap.xml                   # 722 URLs
 public/og/                           # link-preview cards: one per chapter and one for the site
 public/images/                       # six Wikimedia Commons pictures (CC BY-SA 4.0), resized only
@@ -50,6 +59,12 @@ public/images/                       # six Wikimedia Commons pictures (CC BY-SA 
 
 - `bun run data` downloads the pinned source, rebuilds these files and validates them: 18 chapters, 701 verses, 7 translations per verse, every commentary file present, every chapter opening with a speaker line.
 - Formatting only, never wording: each verse is split into its half-verse lines, the closing `।।2.47।।` becomes the red marker, the "… उवाच" speaker line is lifted out, and the reference that opens the Hindi translations is dropped.
+- **Tamil and Gujarati** come from fixed revisions of Wikisource, pinned in `scripts/translation-sources.ts`:
+  - Bharati's translation: 18 pages.
+  - Gandhi's *Anasaktiyoga*: 183 proofread scan pages.
+  - Slips in the transcription are corrected only through the reviewed list there; anything else stops the build.
+  - Gandhi's notes are left out. His grouped verses keep their passage on every verse they cover.
+- **The other scripts** are converted from the Devanagari by `scripts/verse-scripts.ts`, following each script's printing.
 - `bun run data:check` validates the committed files offline; CI runs it on every push.
 - The files are served with a one-year immutable cache, so **bump `DATA_VERSION` in `src/lib/dataPaths.ts`, and the folder name, whenever the data changes.**
 
@@ -95,7 +110,10 @@ Before the first `test:e2e` or `og`, install Playwright's browser once with `bun
 │   ├── build-sw.ts          # Service worker, run after `vite build`
 │   ├── serve.ts             # Local static server for the build
 │   ├── check-budgets.ts     # First-load size budgets
-│   └── og-images.ts         # Link-preview cards
+│   ├── og-images.ts         # Link-preview cards
+│   ├── translation-sources.ts  # Pinned Wikisource revisions and transcription fixes
+│   ├── translations.ts      # Tamil and Gujarati parsers and checks
+│   └── verse-scripts.ts     # The Sanskrit in eight scripts
 ├── e2e/                     # Playwright tests, including axe checks and the pre-rendered HTML
 ├── public/                  # Data, sitemap, manifest, icons, pictures, preview cards
 └── src/
@@ -127,6 +145,7 @@ The phases, their acceptance criteria and their status are in [REDESIGN_ACTION_P
 - [x] Phase 4: offline reading, downloads, install and updates (recorded recitation waits on the audio rights, D-2)
 - [x] Phase 5: search, saved verses with notes, progress, sharing
 - [x] Phase 6: pre-rendered pages, link previews, size budgets (no analytics, as About promises)
+- [x] Phase 7: Tamil and Gujarati translations, the verse in eight scripts, search in them (other languages wait for a free source)
 
 ## Licence and credits
 
@@ -137,4 +156,9 @@ The source code is under the **MIT License** (see [LICENSE](LICENSE)). It does n
 - **Translators:** Swami Sivananda, Swami Adidevananda, Swami Gambirananda, Dr. S. Sankaranarayan, Shri Purohit Swami (English); Swami Ramsukhdas, Swami Tejomayananda (Hindi).
 - **Commentators:** Swami Sivananda (English); Swami Chinmayananda, Swami Ramsukhdas (Hindi); Sri Abhinavgupta, Sri Anandgiri, Sri Dhanpati, Sri Jayatritha, Sri Madhavacharya, Sri Madhusudan Saraswati, Sri Neelkanth, Sri Purushottamji, Sri Ramanujacharya, Sri Shankaracharya, Sri Sridhara Swami, Sri Vallabhacharya, Sri Vedantadeshikacharya Venkatanatha (Sanskrit).
 - **Pictures:** six manuscript and relief photographs from Wikimedia Commons by Ms Sarah Welch and Michael Gunther, CC BY-SA 4.0, resized only; each is listed with its source on the About page.
-- **Fonts**, under the SIL Open Font License 1.1: Tiro Devanagari Sanskrit (Tiro Typeworks), Source Serif 4 (Adobe), Libre Franklin (Impallari Type).
+- **Tamil:** Subramania Bharati's translation (public domain), from Tamil Wikisource.
+- **Gujarati:** Mahatma Gandhi's *Anasaktiyoga* (1930, public domain), from Gujarati Wikisource.
+- **Fonts**, under the SIL Open Font License 1.1:
+  - Tiro Devanagari Sanskrit, Tiro Tamil, Tiro Bangla, Tiro Kannada and Tiro Telugu (Tiro Typeworks);
+  - Noto Serif Gujarati, Malayalam and Oriya (Google);
+  - Source Serif 4 (Adobe) and Libre Franklin (Impallari Type).

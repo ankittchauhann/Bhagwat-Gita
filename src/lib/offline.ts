@@ -1,17 +1,43 @@
 import {
 	COMMENTARY_CACHE,
+	DATA_BASE_URL,
+	FONT_CACHE,
 	IMAGE_CACHE,
 	TEXT_CACHE,
 	chapterPath,
 	commentaryPath,
 	dataUrl,
+	languagePath,
 	savedFileOf,
+	scriptPath,
 } from "./dataPaths";
-import type { ChapterBrief, DownloadSizes } from "./gitaData";
+import type {
+	ChapterBrief,
+	DownloadSizes,
+	LanguageSizes,
+	ScriptSizes,
+} from "./gitaData";
+import type { TranslationLanguage } from "./languages";
+import type { VerseScript } from "./verseScripts";
 
 export interface SavedState {
 	text: ReadonlySet<number>;
 	commentary: ReadonlyMap<number, number>;
+}
+
+// The translation and script files a reader's language adds to each chapter.
+export interface LanguageNeeds {
+	translation: TranslationLanguage | null;
+	script: VerseScript | null;
+}
+
+export function languagePaths(chapterNumber: number, needs: LanguageNeeds) {
+	return [
+		...(needs.translation
+			? [languagePath(needs.translation, chapterNumber)]
+			: []),
+		...(needs.script ? [scriptPath(needs.script, chapterNumber)] : []),
+	];
 }
 
 export interface DownloadItem {
@@ -23,13 +49,23 @@ export function offlineSupported() {
 	return typeof caches !== "undefined";
 }
 
-export function savedStateOf(urls: string[]): SavedState {
+export function savedStateOf(
+	urls: string[],
+	needs: LanguageNeeds = { translation: null, script: null },
+): SavedState {
 	const text = new Set<number>();
 	const commentary = new Map<number, number>();
+	const paths = new Set(
+		urls.map((url) =>
+			new URL(url, "http://localhost").pathname.slice(DATA_BASE_URL.length),
+		),
+	);
 	for (const url of urls) {
 		const file = savedFileOf(url);
 		if (file?.kind === "chapter") {
-			text.add(file.chapter);
+			if (languagePaths(file.chapter, needs).every((path) => paths.has(path))) {
+				text.add(file.chapter);
+			}
 		} else if (file?.kind === "commentary") {
 			commentary.set(file.chapter, (commentary.get(file.chapter) ?? 0) + 1);
 		}
@@ -37,7 +73,9 @@ export function savedStateOf(urls: string[]): SavedState {
 	return { text, commentary };
 }
 
-export async function readSavedState(): Promise<SavedState> {
+export async function readSavedState(
+	needs?: LanguageNeeds,
+): Promise<SavedState> {
 	const urls: string[] = [];
 	for (const name of [TEXT_CACHE, COMMENTARY_CACHE]) {
 		const cache = await caches.open(name);
@@ -45,14 +83,39 @@ export async function readSavedState(): Promise<SavedState> {
 			urls.push(request.url);
 		}
 	}
-	return savedStateOf(urls);
+	return savedStateOf(urls, needs);
 }
 
-export function textItems(chapterNumbers: number[]): DownloadItem[] {
-	return chapterNumbers.map((chapterNumber) => ({
-		cacheName: TEXT_CACHE,
-		path: chapterPath(chapterNumber),
-	}));
+export function textItems(
+	chapterNumbers: number[],
+	needs: LanguageNeeds = { translation: null, script: null },
+): DownloadItem[] {
+	return chapterNumbers.flatMap((chapterNumber) =>
+		[chapterPath(chapterNumber), ...languagePaths(chapterNumber, needs)].map(
+			(path) => ({ cacheName: TEXT_CACHE, path }),
+		),
+	);
+}
+
+export function withLanguageSizes(
+	sizes: DownloadSizes,
+	needs: LanguageNeeds,
+	languageSizes: LanguageSizes | null,
+	scriptSizes: ScriptSizes | null,
+): DownloadSizes {
+	const translation = needs.translation
+		? languageSizes?.[needs.translation]
+		: undefined;
+	const script = needs.script ? scriptSizes?.[needs.script] : undefined;
+	if (!Array.isArray(sizes.chapters)) {
+		return sizes;
+	}
+	return {
+		chapters: sizes.chapters.map((entry, index) => ({
+			...entry,
+			text: entry.text + (translation?.[index] ?? 0) + (script?.[index] ?? 0),
+		})),
+	};
 }
 
 export function commentaryItems(chapter: ChapterBrief): DownloadItem[] {
@@ -169,7 +232,12 @@ export async function removeDownloads() {
 	]);
 }
 
-const CURRENT_CACHES = new Set([TEXT_CACHE, COMMENTARY_CACHE, IMAGE_CACHE]);
+const CURRENT_CACHES = new Set([
+	TEXT_CACHE,
+	COMMENTARY_CACHE,
+	IMAGE_CACHE,
+	FONT_CACHE,
+]);
 
 export async function pruneOldCaches() {
 	for (const name of await caches.keys()) {

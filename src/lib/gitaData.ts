@@ -1,11 +1,17 @@
 import {
 	KEPT_EVENT,
+	LANGUAGE_SIZES_PATH,
+	SCRIPT_SIZES_PATH,
 	cacheNameFor,
 	chapterPath,
 	commentaryPath,
 	dataUrl,
+	languagePath,
+	scriptPath,
 	searchPath,
 } from "./dataPaths";
+import type { TranslationLanguage } from "./languages";
+import type { VerseScript } from "./verseScripts";
 
 export { DATA_VERSION } from "./dataPaths";
 
@@ -87,8 +93,32 @@ export interface ChapterFile {
 
 export type VerseCommentary = Record<string, string>;
 
+export interface LanguageVerse {
+	text: string;
+	// Set when the translator rendered several verses as one passage.
+	group?: [number, number];
+}
+
+export interface LanguageChapterFile {
+	language: TranslationLanguage;
+	chapter: number;
+	translator: { name: string; nativeName: string };
+	summary: string | null;
+	verses: (LanguageVerse | null)[];
+}
+
+export type LanguageSizes = Record<TranslationLanguage, number[]>;
+
+export interface ScriptChapterFile {
+	script: VerseScript;
+	chapter: number;
+	verses: { lines: string[]; speaker: string | null }[];
+}
+
+export type ScriptSizes = Record<VerseScript, number[]>;
+
 // One file per script, so a reader typing in English never downloads the Devanagari one.
-export type SearchScript = "latin" | "devanagari";
+export type SearchScript = "latin" | "devanagari" | "tamil" | "gujarati";
 
 export interface SearchFile {
 	authors: { id: number; name: string }[];
@@ -123,6 +153,7 @@ export class DataLoadError extends Error {
 }
 
 const cache = new Map<string, Promise<unknown>>();
+const loaded = new Map<string, unknown>();
 
 // Storage can stall on a busy device; reading never waits on it longer than this.
 export const STORAGE_WAIT = 300;
@@ -180,6 +211,7 @@ function loadJson<T>(path: string): Promise<T> {
 				response.clone().json() as Promise<T>,
 				atMost(keep(path, response), STORAGE_WAIT),
 			]);
+			loaded.set(path, data);
 			return data;
 		})
 		.catch((error: unknown) => {
@@ -215,8 +247,44 @@ export function loadCommentary(chapterNumber: number, verseNumber: number) {
 	return loadJson<VerseCommentary>(commentaryPath(chapterNumber, verseNumber));
 }
 
+export function loadLanguageChapter(
+	language: TranslationLanguage,
+	chapterNumber: number,
+) {
+	return loadJson<LanguageChapterFile>(languagePath(language, chapterNumber));
+}
+
+export function loadLanguageSizes() {
+	return loadJson<LanguageSizes>(LANGUAGE_SIZES_PATH);
+}
+
+export function loadScriptChapter(script: VerseScript, chapterNumber: number) {
+	return loadJson<ScriptChapterFile>(scriptPath(script, chapterNumber));
+}
+
+export function loadScriptSizes() {
+	return loadJson<ScriptSizes>(SCRIPT_SIZES_PATH);
+}
+
+// A file already loaded, without waiting a render for its promise.
+export function peekLanguageChapter(
+	language: TranslationLanguage,
+	chapterNumber: number,
+) {
+	return loaded.get(languagePath(language, chapterNumber)) as
+		| LanguageChapterFile
+		| undefined;
+}
+
+export function peekScriptChapter(script: VerseScript, chapterNumber: number) {
+	return loaded.get(scriptPath(script, chapterNumber)) as
+		| ScriptChapterFile
+		| undefined;
+}
+
 export function clearDataCache() {
 	cache.clear();
+	loaded.clear();
 }
 
 export const CHAPTER_COUNT = 18;

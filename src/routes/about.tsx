@@ -11,7 +11,7 @@ export const Route = createFileRoute("/about")({
 		pageHead({
 			title: `About and sources · ${SITE_TITLE}`,
 			description:
-				"Where the Sanskrit text, the seven translations, the sixteen commentaries and the pictures in this Bhagavad Gita reader come from, and their terms.",
+				"Where the Sanskrit text, the translations in English, Hindi, Tamil and Gujarati, the sixteen commentaries and the pictures in this Bhagavad Gita reader come from, and their terms.",
 			path: "/about",
 		}),
 	pendingComponent: () => <PageLoading label="Loading…" />,

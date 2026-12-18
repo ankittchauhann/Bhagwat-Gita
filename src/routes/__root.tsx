@@ -1,3 +1,4 @@
+import { READER_LANGUAGES, READER_LANGUAGE_INFO } from "@/lib/readerLanguages";
 import sanskritFontUrl from "@fontsource/tiro-devanagari-sanskrit/files/tiro-devanagari-sanskrit-devanagari-400-normal.woff2?url";
 import {
 	HeadContent,
@@ -20,6 +21,10 @@ import { startOfflineLibrary } from "../store/offlineStore";
 import appCss from "../styles.css?url";
 
 // Keep in sync with src/lib/theme.ts and src/store/preferencesStore.ts.
+const SCRIPT_LANGUAGES = READER_LANGUAGES.filter(
+	(code) => READER_LANGUAGE_INFO[code].script,
+);
+
 const BEFORE_PAINT = `(function () {
   var root = document.documentElement;
   var stored = null;
@@ -36,6 +41,9 @@ const BEFORE_PAINT = `(function () {
     ["sanskritSize", "translationSize"].forEach(function (key) {
       if ([0, 1, 2, 3].indexOf(prefs[key]) >= 0) root.dataset[key] = prefs[key];
     });
+    var language = prefs.language || (prefs.showHindi === false ? "en" : "hi");
+    root.dataset.language = language;
+    if (${JSON.stringify(SCRIPT_LANGUAGES)}.indexOf(language) >= 0 && prefs.verseInScript !== false) root.dataset.verseScript = language;
   } catch (error) {}
 })();`;
 

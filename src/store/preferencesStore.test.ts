@@ -20,8 +20,10 @@ describe("usePreferences", () => {
 			translationSize: 1,
 			showTransliteration: true,
 			wordMeaningsOpen: false,
-			hindiOpen: false,
+			translationOpen: false,
 			commentaryOpen: false,
+			language: "hi",
+			verseInScript: true,
 		});
 	});
 
@@ -64,6 +66,48 @@ describe("usePreferences", () => {
 			commentatorId: 14,
 			hindiTranslatorId: 1,
 			translationSize: 1,
+		});
+	});
+
+	it("moves the old Hindi switch and open section to the language setting", async () => {
+		localStorage.setItem(
+			PREFERENCES_STORAGE_KEY,
+			JSON.stringify({
+				state: { showHindi: false, hindiOpen: true },
+				version: 1,
+			}),
+		);
+		await usePreferences.persist.rehydrate();
+		expect(usePreferences.getState()).toMatchObject({
+			language: "en",
+			translationOpen: true,
+		});
+	});
+
+	it("keeps Hindi for readers who had it on, and ignores an unknown language", async () => {
+		localStorage.setItem(
+			PREFERENCES_STORAGE_KEY,
+			JSON.stringify({
+				state: { showHindi: true, language: "xx" },
+				version: 1,
+			}),
+		);
+		await usePreferences.persist.rehydrate();
+		expect(usePreferences.getState().language).toBe("hi");
+	});
+
+	it("remembers a chosen language and script setting", async () => {
+		localStorage.setItem(
+			PREFERENCES_STORAGE_KEY,
+			JSON.stringify({
+				state: { language: "ta", verseInScript: false },
+				version: 1,
+			}),
+		);
+		await usePreferences.persist.rehydrate();
+		expect(usePreferences.getState()).toMatchObject({
+			language: "ta",
+			verseInScript: false,
 		});
 	});
 });

@@ -1,6 +1,6 @@
 // Runs after vite build: the shell only exists once pages are pre-rendered.
 import { generateSW } from "workbox-build";
-import { DATA_VERSION, IMAGE_CACHE } from "../src/lib/dataPaths";
+import { DATA_VERSION, FONT_CACHE, IMAGE_CACHE } from "../src/lib/dataPaths";
 
 const CLIENT_DIR = "dist/client";
 
@@ -26,10 +26,20 @@ const { count, size, warnings } = await generateSW({
 		{
 			// src/lib/gitaData.ts writes these caches; the worker only reads them.
 			urlPattern: new RegExp(
-				`/data/${DATA_VERSION}/(chapter|commentary|search)/`,
+				`/data/${DATA_VERSION}/(chapter|commentary|search|lang|script)/`,
 			),
 			handler: async ({ request }) =>
 				(await caches.match(request)) ?? fetch(request),
+		},
+		{
+			// Script fonts are kept the first time they show, not precached.
+			urlPattern: /\/assets\/.+\.woff2$/,
+			handler: "CacheFirst",
+			options: {
+				cacheName: FONT_CACHE,
+				expiration: { maxEntries: 20 },
+				cacheableResponse: { statuses: [200] },
+			},
 		},
 		{
 			urlPattern: /\/images\/.+\.jpg$/,

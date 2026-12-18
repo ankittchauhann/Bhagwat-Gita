@@ -2,10 +2,15 @@ import { KEPT_EVENT, dataUrl, savedFileOf } from "@/lib/dataPaths";
 import {
 	type ChapterBrief,
 	type DownloadSizes,
+	type LanguageSizes,
+	type ScriptSizes,
 	loadDownloadSizes,
+	loadLanguageSizes,
+	loadScriptSizes,
 } from "@/lib/gitaData";
 import {
 	type DownloadItem,
+	type LanguageNeeds,
 	type SavedState,
 	askToKeepStorage,
 	commentaryItems,
@@ -16,8 +21,41 @@ import {
 	saveFiles,
 	storageStatus,
 	textItems,
+	withLanguageSizes,
 } from "@/lib/offline";
+import { READER_LANGUAGE_INFO } from "@/lib/readerLanguages";
 import { create } from "zustand";
+import { usePreferences } from "./preferencesStore";
+
+function languageNeeds(): LanguageNeeds {
+	const { language, verseInScript } = usePreferences.getState();
+	const info = READER_LANGUAGE_INFO[language];
+	return {
+		translation:
+			info.translation && info.translation !== "hindi"
+				? info.translation
+				: null,
+		script: verseInScript ? info.script : null,
+	};
+}
+
+let sizeFiles: Promise<
+	[DownloadSizes | null, LanguageSizes | null, ScriptSizes | null]
+> | null = null;
+
+function loadSizes() {
+	sizeFiles ??= Promise.all([
+		loadDownloadSizes().catch(() => null),
+		loadLanguageSizes().catch(() => null),
+		loadScriptSizes().catch(() => null),
+	]).then((files) => {
+		if (!files[0]) {
+			sizeFiles = null;
+		}
+		return files;
+	});
+	return sizeFiles;
+}
 
 export type DownloadTarget =
 	| { kind: "chapter"; chapter: number }
@@ -97,31 +135,43 @@ export const useOfflineStore = create<OfflineState>()((set, get) => {
 				return;
 			}
 			try {
-				const [saved, storage, sizes] = await Promise.all([
-					readSavedState(),
-					storageStatus(),
-					get().sizes ?? loadDownloadSizes().catch(() => null),
-				]);
-				set({ ...saved, ...storage, sizes, loaded: true });
+				const needs = languageNeeds();
+				const [saved, storage, [sizes, languageSizes, scriptSizes]] =
+					await Promise.all([
+						readSavedState(needs),
+						storageStatus(),
+						loadSizes(),
+					]);
+				set({
+					...saved,
+					...storage,
+					sizes:
+						sizes &&
+						withLanguageSizes(sizes, needs, languageSizes, scriptSizes),
+					loaded: true,
+				});
 			} catch {
 				set({ loaded: true });
 			}
 		},
 		downloadChapter: (chapter) =>
 			run({ kind: "chapter", chapter: chapter.number }, [
-				...textItems([chapter.number]),
+				...textItems([chapter.number], languageNeeds()),
 				...commentaryItems(chapter),
 			]),
 		downloadAllText: (chapters) =>
 			run(
 				{ kind: "text" },
-				textItems(chapters.map((chapter) => chapter.number)),
+				textItems(
+					chapters.map((chapter) => chapter.number),
+					languageNeeds(),
+				),
 			),
 		downloadAllCommentary: (chapters) =>
 			run(
 				{ kind: "commentary" },
 				chapters.flatMap((chapter) => [
-					...textItems([chapter.number]),
+					...textItems([chapter.number], languageNeeds()),
 					...commentaryItems(chapter),
 				]),
 			),
@@ -151,7 +201,12 @@ function noteKept(path: string) {
 		return;
 	}
 	const { text, commentary } = useOfflineStore.getState();
+	const { translation, script } = languageNeeds();
 	if (file.kind === "chapter") {
+		// With a language chosen, the refresh that follows checks its files too.
+		if (translation || script) {
+			return;
+		}
 		useOfflineStore.setState({ text: new Set(text).add(file.chapter) });
 	} else {
 		useOfflineStore.setState({
@@ -180,6 +235,14 @@ export function startOfflineLibrary() {
 		navigator.serviceWorker?.ready
 			.then(() => useOfflineStore.getState().refresh())
 			.catch(() => {});
+		usePreferences.subscribe((state, previous) => {
+			if (
+				state.language !== previous.language ||
+				state.verseInScript !== previous.verseInScript
+			) {
+				useOfflineStore.getState().refresh();
+			}
+		});
 		started = useOfflineStore.getState().refresh();
 	}
 	return started;

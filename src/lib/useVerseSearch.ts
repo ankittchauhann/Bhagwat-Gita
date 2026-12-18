@@ -3,7 +3,12 @@ import {
 	type SearchScript,
 	loadSearchFile,
 } from "@/lib/gitaData";
-import { type SearchHit, scriptOf, searchDocuments } from "@/lib/search";
+import {
+	type SearchHit,
+	scriptOf,
+	searchDocuments,
+	toDevanagari,
+} from "@/lib/search";
 import type { SearchRequest, SearchResponse } from "@/lib/search.worker";
 import { useEffect, useRef, useState } from "react";
 
@@ -78,9 +83,10 @@ async function runQuery(query: string) {
 	await prepareSearch(script);
 	const file = await files.get(script);
 	const id = nextId++;
+	const text = script === "devanagari" ? toDevanagari(query) : query;
 	const response = await new Promise<SearchResponse>((resolve) => {
 		pending.set(id, resolve);
-		send({ type: "query", id, script, query });
+		send({ type: "query", id, script, query: text });
 	});
 	if (!file || response.type !== "results") {
 		throw new Error("Search failed");

@@ -1,11 +1,66 @@
 import type { Options, SearchOptions } from "minisearch";
 import type { ChapterInfo, SearchFile, SearchScript } from "./gitaData";
 
-const DEVANAGARI_DIGITS = "०१२३४५६७८९";
-const DEVANAGARI = /[ऀ-ॿ]/;
+const DEVANAGARI = /[\u0900-\u097F]/u;
+const TAMIL = /[\u0B80-\u0BFF]/u;
+const GUJARATI = /[\u0A80-\u0AFF]/u;
+// Sanskrit typed in these scripts is searched as Devanagari.
+const OTHER_INDIC = /[\u0980-\u0A7F\u0B00-\u0B7F\u0C00-\u0D7F]/u;
 
 export function scriptOf(query: string): SearchScript {
-	return DEVANAGARI.test(query) ? "devanagari" : "latin";
+	if (TAMIL.test(query)) {
+		return "tamil";
+	}
+	if (GUJARATI.test(query)) {
+		return "gujarati";
+	}
+	return DEVANAGARI.test(query) || OTHER_INDIC.test(query)
+		? "devanagari"
+		: "latin";
+}
+
+const DIGIT_ZEROS = [
+	0x0966, 0x09e6, 0x0a66, 0x0ae6, 0x0b66, 0x0be6, 0x0c66, 0x0ce6, 0x0d66,
+];
+
+export function asciiDigits(text: string) {
+	return text.replace(/\p{Nd}/gu, (digit) => {
+		const code = digit.codePointAt(0) ?? 0;
+		const zero = DIGIT_ZEROS.find(
+			(start) => code >= start && code <= start + 9,
+		);
+		return zero === undefined ? digit : String(code - zero);
+	});
+}
+
+const SPECIAL_LETTERS: Record<string, string> = {
+	ৰ: "र",
+	ৱ: "व",
+	ୟ: "य",
+	ୱ: "व",
+	ൺ: "ण्",
+	ൻ: "न्",
+	ർ: "र्",
+	ൽ: "ल्",
+	ൾ: "ळ्",
+	ൿ: "क्",
+};
+
+// Indic blocks mirror Devanagari 128 code points apart, so letters map by offset.
+export function toDevanagari(text: string) {
+	return [...text]
+		.map((character) => {
+			const special = SPECIAL_LETTERS[character];
+			if (special) {
+				return special;
+			}
+			const code = character.codePointAt(0) ?? 0;
+			if (code >= 0x0980 && code <= 0x0d7f) {
+				return String.fromCodePoint(0x0900 + (code % 0x80));
+			}
+			return character;
+		})
+		.join("");
 }
 
 export interface Reference {
@@ -21,12 +76,9 @@ export function parseReference(
 	input: string,
 	chapters: Pick<ChapterInfo, "number" | "versesCount">[],
 ): Reference | null {
-	const text = input
-		.trim()
-		.toLowerCase()
-		.replace(/[०-९]/g, (digit) => String(DEVANAGARI_DIGITS.indexOf(digit)))
-		.replace(/[.\s]+$/, "");
-	const match = REFERENCE.exec(text);
+	const text = input.trim().toLowerCase();
+	const ascii = asciiDigits(text).replace(/[.\s]+$/, "");
+	const match = REFERENCE.exec(ascii);
 	if (!match) {
 		return null;
 	}
@@ -45,9 +97,9 @@ export function parseReference(
 
 const PLAIN_ASCII = /^\p{ASCII}*$/u;
 
-// Latin diacritics are dropped so "karmanye" finds "karmaṇye"; Devanagari marks are kept.
+// Latin diacritics and Tamil superscripts are dropped; other Indic marks are kept.
 export function normalizeTerm(term: string) {
-	const lower = term.toLowerCase();
+	const lower = term.toLowerCase().replace(/[²³⁴꞉]/g, "");
 	return PLAIN_ASCII.test(lower)
 		? lower
 		: lower

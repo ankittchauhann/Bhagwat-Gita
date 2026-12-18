@@ -6,6 +6,7 @@ export const DATA_BASE_URL = `/data/${DATA_VERSION}`;
 export const TEXT_CACHE = `gita-text-${DATA_VERSION}`;
 export const COMMENTARY_CACHE = `gita-commentary-${DATA_VERSION}`;
 export const IMAGE_CACHE = "gita-images";
+export const FONT_CACHE = "gita-fonts";
 
 export const KEPT_EVENT = "gita:kept";
 
@@ -17,9 +18,21 @@ export function commentaryPath(chapterNumber: number, verseNumber: number) {
 	return `/commentary/${chapterNumber}/${verseNumber}.json`;
 }
 
-export function searchPath(script: "latin" | "devanagari") {
+export function searchPath(script: string) {
 	return `/search/${script}.json`;
 }
+
+export function languagePath(language: string, chapterNumber: number) {
+	return `/lang/${language}/${chapterNumber}.json`;
+}
+
+export const LANGUAGE_SIZES_PATH = "/lang/sizes.json";
+
+export function scriptPath(script: string, chapterNumber: number) {
+	return `/script/${script}/${chapterNumber}.json`;
+}
+
+export const SCRIPT_SIZES_PATH = "/script/sizes.json";
 
 export function dataUrl(path: string) {
 	return `${DATA_BASE_URL}${path}`;
@@ -51,7 +64,12 @@ export function savedFileOf(url: string): SavedFile | null {
 }
 
 export function cacheNameFor(path: string) {
-	if (path.startsWith("/chapter/") || path.startsWith("/search/")) {
+	if (
+		path.startsWith("/chapter/") ||
+		path.startsWith("/search/") ||
+		path.startsWith("/lang/") ||
+		path.startsWith("/script/")
+	) {
 		return TEXT_CACHE;
 	}
 	if (path.startsWith("/commentary/")) {

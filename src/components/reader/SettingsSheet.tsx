@@ -2,11 +2,18 @@ import { ChapterDownload } from "@/components/offline/ChapterDownload";
 import { RadioList, SegmentedControl, Switch } from "@/components/ui/choice";
 import { Sheet } from "@/components/ui/sheet";
 import type { Author, ChapterInfo } from "@/lib/gitaData";
+import { LANGUAGES } from "@/lib/languages";
+import {
+	READER_LANGUAGES,
+	READER_LANGUAGE_INFO,
+	type ReaderLanguageInfo,
+} from "@/lib/readerLanguages";
 import {
 	type ThemeSetting,
 	applyThemeSetting,
 	readThemeSetting,
 } from "@/lib/theme";
+import { SCRIPTS } from "@/lib/verseScripts";
 import { type TextSize, usePreferences } from "@/store/preferencesStore";
 import { useEffect, useState } from "react";
 
@@ -24,7 +31,37 @@ const SIZE_OPTIONS: { value: TextSize; label: string }[] = [
 ];
 
 export const TRANSLATION_SECTION_ID = "settings-translation";
-export const HINDI_SECTION_ID = "settings-hindi";
+export const LANGUAGE_SECTION_ID = "settings-language";
+
+function languageDetail(info: ReaderLanguageInfo) {
+	if (info.translation === "hindi") {
+		return "Hindi translation; the verse stays in Devanagari";
+	}
+	if (info.translation && info.script) {
+		return `Translation by ${LANGUAGES[info.translation].translator.name}; the verse in ${SCRIPTS[info.script].name} script`;
+	}
+	if (info.script) {
+		return `The verse in ${SCRIPTS[info.script].name} script; no translation yet`;
+	}
+	return "No second translation";
+}
+
+function LanguageLabel({ info }: { info: ReaderLanguageInfo }) {
+	return (
+		<span className="py-2">
+			{info.code === "en" ? (
+				info.name
+			) : (
+				<>
+					<span lang={info.code}>{info.nativeName}</span> · {info.name}
+				</>
+			)}
+			<span className="block text-[13px] leading-snug text-muted">
+				{languageDetail(info)}
+			</span>
+		</span>
+	);
+}
 
 export function SettingsSheet({
 	open,
@@ -40,6 +77,7 @@ export function SettingsSheet({
 	focusSection: string | null;
 }) {
 	const preferences = usePreferences();
+	const language = READER_LANGUAGE_INFO[preferences.language];
 	const [theme, setTheme] = useState<ThemeSetting>(readThemeSetting);
 
 	useEffect(() => {
@@ -98,15 +136,38 @@ export function SettingsSheet({
 								preferences.setPreferences({ showWordMeanings })
 							}
 						/>
-						<Switch
-							label="Hindi translation"
-							checked={preferences.showHindi}
-							onChange={(showHindi) =>
-								preferences.setPreferences({ showHindi })
-							}
-						/>
 					</div>
 				</fieldset>
+				<div id={LANGUAGE_SECTION_ID} className="scroll-mt-4 space-y-4">
+					<RadioList
+						legend="Your language"
+						options={READER_LANGUAGES.map((code) => ({
+							value: code,
+							label: <LanguageLabel info={READER_LANGUAGE_INFO[code]} />,
+						}))}
+						value={preferences.language}
+						onChange={(language) => preferences.setPreferences({ language })}
+					/>
+					{language.script && (
+						<Switch
+							label={`Verse in ${SCRIPTS[language.script].name} script`}
+							checked={preferences.verseInScript}
+							onChange={(verseInScript) =>
+								preferences.setPreferences({ verseInScript })
+							}
+						/>
+					)}
+					{language.translation === "hindi" && (
+						<RadioList
+							legend="Hindi translation"
+							options={authorOptions("hindi")}
+							value={preferences.hindiTranslatorId}
+							onChange={(hindiTranslatorId) =>
+								preferences.setPreferences({ hindiTranslatorId })
+							}
+						/>
+					)}
+				</div>
 				<div id={TRANSLATION_SECTION_ID} className="scroll-mt-4">
 					<RadioList
 						legend="English translation"
@@ -114,16 +175,6 @@ export function SettingsSheet({
 						value={preferences.englishTranslatorId}
 						onChange={(englishTranslatorId) =>
 							preferences.setPreferences({ englishTranslatorId })
-						}
-					/>
-				</div>
-				<div id={HINDI_SECTION_ID} className="scroll-mt-4">
-					<RadioList
-						legend="Hindi translation"
-						options={authorOptions("hindi")}
-						value={preferences.hindiTranslatorId}
-						onChange={(hindiTranslatorId) =>
-							preferences.setPreferences({ hindiTranslatorId })
 						}
 					/>
 				</div>

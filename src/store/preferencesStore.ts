@@ -1,3 +1,4 @@
+import { type ReaderLanguage, isReaderLanguage } from "@/lib/readerLanguages";
 import { create } from "zustand";
 import {
 	type StateStorage,
@@ -24,9 +25,10 @@ export interface Preferences {
 	translationSize: TextSize;
 	showTransliteration: boolean;
 	showWordMeanings: boolean;
-	showHindi: boolean;
+	language: ReaderLanguage;
+	verseInScript: boolean;
 	wordMeaningsOpen: boolean;
-	hindiOpen: boolean;
+	translationOpen: boolean;
 	commentaryOpen: boolean;
 }
 
@@ -42,11 +44,27 @@ export const DEFAULT_PREFERENCES: Preferences = {
 	translationSize: 1,
 	showTransliteration: true,
 	showWordMeanings: true,
-	showHindi: true,
+	language: "hi",
+	verseInScript: true,
 	wordMeaningsOpen: false,
-	hindiOpen: false,
+	translationOpen: false,
 	commentaryOpen: false,
 };
+
+// Choices saved before languages other than Hindi existed.
+function fromHindiSettings(saved: Record<string, unknown>) {
+	const carried: Partial<Preferences> = {};
+	if (!isReaderLanguage(saved.language) && saved.showHindi === false) {
+		carried.language = "en";
+	}
+	if (
+		typeof saved.translationOpen !== "boolean" &&
+		typeof saved.hindiOpen === "boolean"
+	) {
+		carried.translationOpen = saved.hindiOpen;
+	}
+	return carried;
+}
 
 const safeLocalStorage: StateStorage = {
 	getItem: (name) => {
@@ -88,11 +106,13 @@ export const usePreferences = create<PreferencesState>()(
 				const known = Object.keys(DEFAULT_PREFERENCES).filter(
 					(key) =>
 						typeof saved[key] ===
-						typeof DEFAULT_PREFERENCES[key as keyof Preferences],
+							typeof DEFAULT_PREFERENCES[key as keyof Preferences] &&
+						(key !== "language" || isReaderLanguage(saved[key])),
 				);
 				return {
 					...current,
 					...Object.fromEntries(known.map((key) => [key, saved[key]])),
+					...fromHindiSettings(saved),
 				};
 			},
 		},

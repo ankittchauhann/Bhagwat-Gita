@@ -636,6 +636,7 @@ graph LR
   P3 --> P6[Phase 6 Prerender, SEO, launch]
   P4 --> P6
   P5 --> P6
+  P6 --> P7[Phase 7 Indian-language translations]
 ```
 
 ### Phase 0: Hygiene and guardrails (S)
@@ -1082,6 +1083,145 @@ The audio work is blocked on D-2; offline text is not.
   - The reader and chapter 2: 0 FAIL; the only warning is the three typefaces.
   - Home: 0 FAIL and 4 WARN: typefaces; no video; today's verse (11.45, a long-metre verse) running to four lines at 1024; and margins of 52 and 72 px at 1024. The margins come from the Phase 3 layout of today's verse and are unchanged here.
 
+
+### Phase 7: Translations in Indian languages (L)
+
+**Status: done** on branch `feature/indian-language-translations`. The other languages wait for a free source (below).
+
+**Design** ([Claude Design canvas, Phase 7 row](https://claude.ai/artifact/9N4h8aeA9XwmffeQAySCSm#artboard-LanguageChoicePhones)): the owner chose direction C on 30 November 2026.
+- **One "Your language" list** in Reading settings sets the second translation and the verse's script together, with a switch to keep Devanagari.
+- **Script-only languages** are listed too: their verse in their script, with "no translation yet".
+- **Gurmukhi is left out for now.** It has no letters for ष, ृ, ऋ or the avagraha.
+- **The red marker** uses each script's digits, except plain 0–9 for Tamil and Malayalam.
+
+**Decided with the owner on 30 November 2026:**
+
+- **Sources:** only real translations by named translators, either out of copyright or used with permission. No machine translation. Languages are added as sources are found.
+- **Languages:** Bengali, Marathi, Telugu, Tamil, Gujarati, Kannada, Malayalam, Odia, Punjabi and Assamese, beside Hindi. Urdu waits, because it is written right to left.
+- **Scope per language:** the verse translation and the chapter summary. No commentaries.
+- **Setting:** one "second language" setting replaces the Hindi switch. On a laptop the chosen language sits beside English, as Hindi does now.
+- **Script:** the Sanskrit verse can also be shown in the reader's own script.
+- **Search** covers the new languages.
+- **The interface stays in English.**
+
+**Sources found** (researched 30 November 2026). In India, copyright lasts 60 years after the author's death, so a translator who died before 1966 is in the public domain in 2026.
+
+| Language | Translation | Rights | Digital text | Verse by verse | Verdict |
+| --- | --- | --- | --- | --- | --- |
+| Tamil | Subramania Bharati, about 1912 ([Tamil Wikisource](https://ta.wikisource.org/wiki/பாரதியாரின்_பகவத்_கீதை_மொழிபெயர்ப்பு)) | Public domain: Bharati died in 1921, and Tamil Nadu nationalised his works in 1949 | Typed text, 18 chapters | Yes: all 701 verses numbered; chapter 13 has 35, as in our data | **Ready** |
+| Gujarati | M. K. Gandhi, *Anasaktiyoga*, 1930 ([Gujarati Wikisource](https://gu.wikisource.org/wiki/અનાસક્તિયોગ)) | Public domain: Gandhi died in 1948 | From a scan; all 205 pages proofread | Mostly (see below) | **Ready**, with careful parsing |
+| Bengali | Satyendranath Tagore, 1904; Kedarnath Datta, 1886 ([Bengali Wikisource](https://bn.wikisource.org/wiki/রচনা:ভগবদ্গীতা)) | Public domain | Machine-read (OCR) text only, not proofread: 502 and 302 pages | Yes | Needs a Bengali proofreader |
+| Marathi | B. G. Tilak, *Gita Rahasya*, 1915 ([Marathi Wikisource](https://mr.wikisource.org/wiki/श्रीमद्भवद्गीतारहस्य)) | Public domain: Tilak died in 1920 | Scans, partly transcribed | Yes | Needs transcription and proofreading |
+| Telugu | The Wikisource text comes from a Chinmaya Mission handbook ([Telugu Wikisource](https://te.wikisource.org/wiki/భగవద్గీత_-_తెలుగు_అనువాదము)) | In copyright | | | Needs permission or another source |
+| Kannada, Malayalam, Odia | Wikisource has only the Sanskrit in these scripts | | | | No source yet. The pages serve as references for testing script conversion |
+| Punjabi | Nothing found | | | | No source yet |
+| Assamese | Bhattadeva, *Katha-Gita*, 16th century ([Assamese Wikisource](https://as.wikisource.org/wiki/কথা-গীতা)) | Public domain | Typed text | No: a continuous prose retelling, not divided by verse | Can't be matched to verses |
+
+**Details of the Gujarati source:**
+
+- **Grouped verses:** Gandhi translates some verses together, for example 1.20–21 and 18.3–8. Every verse in a group shows the shared text, with a line saying so.
+- **Chapter 13** is probably numbered as 34 verses. It is mapped to our 35, and 13.1 has no Gujarati text.
+- **Gandhi's notes** ("નોંધ") between verses and his reading-section numbers (૪૪, ૪૪अ) are left out. Commentary is out of scope.
+- **Chapter summaries:** each chapter opens with Gandhi's own summary, which becomes the Gujarati chapter summary. Bharati opens each chapter with a short introduction, which becomes the Tamil one.
+- **Transcription slips:** the transcription has slips. Some verse numbers are written as plain or bracketed numbers. Two verses have no number (7.12, 15.2), three carry the wrong number (7.22, 7.23, 9.22), and a few verses are split by a page break. Some are repeated at the top of the next page, and one is typed into a note (18.19). The parser reads every number form. The rest are fixed in `GUJARATI_FIXES` in `scripts/translation-sources.ts`; each entry was checked against the Sanskrit and names the words the verse starts with. Anything unexplained stops the build.
+
+#### Plan
+
+1. **Pinned sources.**
+   - A new `scripts/translation-sources.ts` lists each source with its translator, year, licence basis, links, and the exact Wikisource revision of every chapter page. This is like the pinned gita/gita commit.
+   - `bun run data` fetches those revisions; `data:check` stays offline.
+2. **Parsers and checks.**
+   - One parser per source.
+   - The checks: every verse of every chapter is covered exactly once (a group counts for each verse in it), no text is empty, and every text is in the expected script.
+   - The rule is formatting only, never wording, as for the existing data.
+3. **Data files.**
+   - `public/data/v2/lang/{ta,gu}/{1..18}.json` holds the summary, the translator and each verse's text and group.
+   - Their sizes are in a new `lang/sizes.json`.
+   - Hindi stays where it is.
+   - `DATA_VERSION` stays v2. Every existing file is unchanged, and `bun run data` was run to prove it, so readers' saved chapters and commentaries stay valid.
+4. **The verse in other scripts.**
+   - The Sanskrit is converted from Devanagari at build time with `@indic-transliteration/sanscript` (MIT licence) into Bengali, Assamese, Gujarati, Gurmukhi, Kannada, Malayalam, Odia, Tamil and Telugu. Marathi readers already read Devanagari.
+   - Tamil script lacks letters for several Sanskrit sounds, so it marks them with superscript numbers (க² க³ க⁴), as Tamil editions of Sanskrit texts do.
+   - The files are `public/data/v3/script/{code}/{1..18}.json`, and the ॥ २.४७ ॥ marker uses that script's digits.
+   - Sample verses are checked against Wikisource's Malayalam, Kannada and Odia Sanskrit texts. Odia follows its printing (ୟ for ya; ୱ after a consonant, ବ elsewhere), Malayalam uses chillu letters (ർ, ൻ), and Tamil keeps the danda.
+   - The source writes the long vowel ॄ as ृ plus a nukta in five places (*pitṝn*); conversion reads it as ॄ.
+5. **Fonts.**
+   - Tiro Bangla, Tamil, Telugu, Kannada and Gurmukhi, from the same type family as the current Sanskrit face. Noto Serif Gujarati, Malayalam and Oriya cover the rest.
+   - All are declared with `unicode-range`, so a reader downloads only the script on screen, and nothing changes for anyone else.
+6. **Design first.** In Claude Design, at 1440 and 390 px:
+   - the "Second language" and "Verse script" choices in Reading settings;
+   - the reader with Tamil and with Gujarati, including a grouped verse;
+   - the chapter page with a Gujarati summary.
+7. **Settings and reader.**
+   - `showHindi` and `hindiTranslatorId` become `secondLanguage` (none, Hindi, Tamil, Gujarati…) plus `verseScript`, and existing choices carry over.
+   - The language list shows only languages with a translation. The script list shows all ten scripts.
+   - Pre-rendered pages keep Hindi as now. A reader who chose another language gets it after hydration without a flash: the before-paint script marks the choice, and CSS hides the Hindi block until then.
+   - `lang` attributes (ta, gu, bn…) are set throughout, with line heights suited to each script.
+8. **Offline.** The chosen language and script files download with a chapter, and their sizes go into `sizes.json`.
+9. **Search.**
+   - `search/ta.json` and `search/gu.json`, chosen by the script of the query.
+   - Sanskrit typed in any Indian script is converted to Devanagari before searching.
+   - References are understood in every script's digits (௨.௪௭, ૨.૪૭, ২.৪৭).
+10. **About.** Credits for Bharati, Gandhi and Wikisource, with why each is free to use.
+11. **Tests and gates.**
+    - Unit tests cover the parsers, coverage, groups, the chapter 13 mapping, and script conversion against Wikisource.
+    - End-to-end tests: pick Tamil and see the translation and the script; reload; read offline; search; run axe.
+    - Size budgets must hold for readers who pick no language, and the pre-rendered pages must be unchanged.
+12. **Docs:** README, About text, and this section with results.
+
+**Found and fixed during testing:**
+
+- **Phone overflow:** on a phone the Tamil and Malayalam verse marker could not wrap after a long last word, so the page scrolled sideways. The fixed bottom bar was then partly off-screen, and Save caught taps meant for Next. The space before the marker now sits outside it, and a test checks every script at 390 px.
+- **Offline language files:** the service worker served only `chapter`, `commentary` and `search` data offline, so saved Tamil files would never have been read. It now serves `lang` and `script` too.
+- **Font cache:** the app deletes unknown `gita-` caches on start, and that would have removed the new font cache. The font cache is now on the list it keeps.
+- **Bad sizes file:** a sizes file without a chapter list stopped the saved state from updating. The size merge now ignores such a file.
+
+**Results:**
+
+- **Tests:**
+  - Vitest: 154, up from 102.
+  - Playwright: 176 per run, run twice over with 332 passed. The new `e2e/languages.spec.ts` covers choosing Tamil and reloading; the script switch; Gujarati's grouped verse and 13.1; a script-only language; no requests when stepping verses; the chapter summary; search; reading offline in Tamil; axe; and the phone width.
+- **Data:** every existing file is unchanged, so readers' saved chapters stay valid. New files: `lang/` 632 KB, `script/` 1.7 MB and two search files, and a reader downloads only their own.
+- **Budgets:** the verse page's scripts are 133.4 of 135 KiB, up from 130.7. The rest are unchanged within 0.5 KiB. This is the tightest the budget has been.
+
+**Known, not changed here:** in the gita/gita source, the transliteration of 1.27 splits verses 1.26–28 differently from its Sanskrit, so the two lines under the verse don't match it. This predates Phase 7 and is a content fix for the source data.
+
+**Later, by language (needs the owner):**
+
+- **Bengali and Marathi:** proofreading on Wikisource, by you or volunteers. The pinned revision is then updated.
+- **Telugu, Kannada, Malayalam, Odia, Punjabi and Assamese:** permission from a publisher, or a newly found public-domain source.
+- **Urdu**, which needs a right-to-left layout.
+
+#### To-do
+
+- [x] Research sources and record them (this section)
+- [x] Owner confirms the scope: Tamil and Gujarati first; the other languages later
+- [x] `scripts/translation-sources.ts` with pinned revisions: 18 Tamil pages and 183 Gujarati scan pages
+- [x] Tamil parser and checks: 701 of 701 verses and 18 summaries
+- [x] Gujarati parser and checks (groups, notes, section numbers, chapter 13, transcription fixes): 700 of 701 verses (13.1 by design) and 18 summaries
+- [x] Language files and sizes; `data:check` validates them; 23 new unit tests
+- [x] Script conversion for eight scripts (Bengali, Assamese, Gujarati, Kannada, Malayalam, Odia, Tamil, Telugu): `public/data/v2/script/`, regenerated and compared by `data:check`; 15 unit tests
+- [x] Gurmukhi: left out for now (owner's decision), until a Punjabi reader confirms a convention
+- [x] Fonts with `unicode-range`: Tiro Tamil, Bangla, Kannada, Telugu; Noto Serif Gujarati, Malayalam, Oriya. A Hindi reader downloads none of them, even with Reading settings open
+- [x] Claude Design boards; the owner chose direction C
+- [x] Preferences migration: `showHindi` and `hindiOpen` become `language`, `verseInScript` and `translationOpen`; readers who had Hindi off get "English only"
+- [x] Reader, chapter page (summary tab) and settings sheet
+- [x] Offline:
+  - Downloads include the reader's language files, and the sizes count them.
+  - A chapter counts as saved only with them.
+  - The service worker serves `lang/` and `script/` offline and keeps script fonts.
+- [x] Search: Tamil and Gujarati files (91 and 85 KiB gzip), Sanskrit typed in any Indian script, references in every script's digits
+- [x] About and credits
+- [x] Unit and end-to-end tests; budgets; full gate
+- [x] Docs, then commit and PR commands for the owner
+
+**Done when:**
+
+- A Tamil or Gujarati reader can read every verse in their language and script, online and offline, and search in it.
+- The data checks prove 701 of 701 verses covered.
+- All gates are green.
+- The size budgets hold for readers who pick no language.
+
 ---
 
 ## 10. Testing and QA
@@ -1133,6 +1273,7 @@ The audio work is blocked on D-2; offline text is not.
 | D-5 | Analytics and monitoring | A privacy-friendly analytics service; error monitoring optional. **Open:** left out in Phase 6, since About promises no tracking |
 | D-6 | Production domain | Needed for canonical URLs, absolute OG images and the sitemap |
 | D-7 | Hindi interface | Decide after a month of usage data |
+| D-8 | Translations in more Indian languages | **Phase 7:** only real translations by named translators, out of copyright or with permission. Tamil (Bharati) and Gujarati (Gandhi) are ready; Bengali and Marathi need proofreading; the rest need permission or a new source |
 
 ---
 

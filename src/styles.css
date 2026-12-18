@@ -3,6 +3,13 @@
 @import "@fontsource-variable/source-serif-4/wght.css";
 @import "@fontsource-variable/source-serif-4/wght-italic.css";
 @import "@fontsource-variable/libre-franklin/wght.css";
+@import "@fontsource/tiro-tamil/tamil-400.css";
+@import "@fontsource/tiro-bangla/bengali-400.css";
+@import "@fontsource/tiro-kannada/kannada-400.css";
+@import "@fontsource/tiro-telugu/telugu-400.css";
+@import "@fontsource/noto-serif-gujarati/gujarati-400.css";
+@import "@fontsource/noto-serif-malayalam/malayalam-400.css";
+@import "@fontsource/noto-serif-oriya/oriya-400.css";
 
 @custom-variant dark (&:is(.dark *));
 
@@ -151,11 +158,46 @@
 	line-height: 1.65;
 }
 
+/* Each font covers one script, so only its readers download it. */
+[data-script="tamil"] {
+	font-family: "Tiro Tamil", var(--font-serif);
+}
+[data-script="bengali"],
+[data-script="assamese"] {
+	font-family: "Tiro Bangla", var(--font-serif);
+}
+[data-script="kannada"] {
+	font-family: "Tiro Kannada", var(--font-serif);
+}
+[data-script="telugu"] {
+	font-family: "Tiro Telugu", var(--font-serif);
+}
+[data-script="gujarati"] {
+	font-family: "Noto Serif Gujarati", var(--font-serif);
+}
+[data-script="malayalam"] {
+	font-family: "Noto Serif Malayalam", var(--font-serif);
+}
+[data-script="odia"] {
+	font-family: "Noto Serif Oriya", var(--font-serif);
+}
+
+/* Until the chosen script loads, the Devanagari it replaces stays hidden. */
+.verse-sanskrit[data-pending],
+:root[data-verse-script]:not([data-hydrated]) [data-script="devanagari"] {
+	visibility: hidden;
+}
+:root[data-language]:not([data-language="hi"]):not([data-hydrated])
+	[data-second-translation="hi"] {
+	display: none;
+}
+
 /* One half-verse per line; a line that wraps hangs its continuation so each half-verse still reads as a unit. */
 .verse-lines > span {
 	display: block;
 	padding-left: 1.25em;
 	text-indent: -1.25em;
+	overflow-wrap: break-word;
 }
 
 .verse-lines > span + span {
@@ -267,6 +309,16 @@
 .reading-text :lang(sa) {
 	font-family: var(--font-sanskrit);
 	line-height: 1.75;
+}
+
+.reading-text:lang(ta) {
+	font-family: "Tiro Tamil", var(--font-serif);
+	line-height: 1.75;
+}
+
+.reading-text:lang(gu) {
+	font-family: "Noto Serif Gujarati", var(--font-serif);
+	line-height: 1.8;
 }
 
 .verse-enter-next {

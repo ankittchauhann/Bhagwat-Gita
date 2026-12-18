@@ -45,7 +45,7 @@ const cards = [
 			<p class="kicker">18 chapters · 701 verses</p>
 			<p class="sanskrit" style="font-size: 104px">श्रीमद्भगवद्गीता</p>
 			<p class="english">The Bhagavad Gita, verse by verse</p>
-			<p class="meaning">Sanskrit, transliteration, seven translations and sixteen commentaries</p>
+			<p class="meaning">Sanskrit, with translations in English, Hindi, Tamil and Gujarati</p>
 			<p class="foot"><span>Free, with no ads</span><span class="mark">॥ गीता ॥</span></p>`),
 	},
 	...chapters.map((chapter) => {
