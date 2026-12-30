@@ -42,8 +42,8 @@ export function Sheet({
 				}
 			}}
 		>
-			<div className="flex max-h-[inherit] flex-col pb-[env(safe-area-inset-bottom)]">
-				<div className="flex min-h-14 items-center justify-between gap-4 border-b px-4">
+			<div className="flex max-h-(--sheet-height) flex-col pb-[env(safe-area-inset-bottom)]">
+				<div className="flex min-h-14 shrink-0 items-center justify-between gap-4 border-b px-4">
 					<h2 id={titleId} className="text-[17px] font-semibold">
 						{title}
 					</h2>
@@ -51,7 +51,10 @@ export function Sheet({
 						<X aria-hidden="true" />
 					</IconButton>
 				</div>
-				<div className="overflow-y-auto overscroll-contain px-4 pt-4 pb-6">
+				<div
+					data-sheet-body
+					className="min-h-0 overflow-y-auto overscroll-contain px-4 pt-4 pb-6"
+				>
 					{open && children}
 				</div>
 			</div>
