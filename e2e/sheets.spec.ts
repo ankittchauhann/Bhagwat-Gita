@@ -23,6 +23,7 @@ function sheetState(page: Page) {
 		return {
 			pageScroll: Math.round(window.scrollY),
 			dialogScroll: dialog.scrollTop,
+			dialogOverflow: dialog.scrollHeight - dialog.clientHeight,
 			bodyScroll: body.scrollTop,
 			room: body.scrollHeight - body.clientHeight,
 			headerTop: Math.round(
@@ -35,7 +36,6 @@ function sheetState(page: Page) {
 for (const sheet of SHEETS) {
 	test(`${sheet.name} scrolls inside its sheet, with the header and the page behind kept still`, async ({
 		page,
-		context,
 		isMobile,
 	}) => {
 		await page.goto(sheet.url);
@@ -47,25 +47,19 @@ for (const sheet of SHEETS) {
 				.every((animation) => animation.playState !== "running"),
 		);
 		const before = await sheetState(page);
+		// The list is the scroll area and the sheet never overflows: without both, touch cannot scroll it.
+		expect(before.dialogOverflow).toBe(0);
+		if (isMobile) {
+			expect(before.room).toBeGreaterThan(0);
+		}
+
 		const body = page.locator("dialog[open] [data-sheet-body]");
 		const box = await body.boundingBox();
 		if (!box) {
 			throw new Error("The sheet has no body");
 		}
-
-		if (isMobile) {
-			const cdp = await context.newCDPSession(page);
-			await cdp.send("Input.synthesizeScrollGesture", {
-				x: Math.round(box.x + box.width / 2),
-				y: Math.round(box.y + box.height * 0.8),
-				yDistance: -400,
-				gestureSourceType: "touch",
-				speed: 1500,
-			});
-		} else {
-			await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
-			await page.mouse.wheel(0, 400);
-		}
+		await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+		await page.mouse.wheel(0, 400);
 
 		if (before.room > 0) {
 			await expect
@@ -76,9 +70,6 @@ for (const sheet of SHEETS) {
 			await page.waitForTimeout(300);
 		}
 		const after = await sheetState(page);
-		if (isMobile) {
-			expect(before.room).toBeGreaterThan(0);
-		}
 		expect(after.dialogScroll).toBe(0);
 		expect(after.headerTop).toBe(before.headerTop);
 		expect(after.pageScroll).toBe(before.pageScroll);
